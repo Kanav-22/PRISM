@@ -74,9 +74,14 @@ def build_index(*, cfg: dict | None = None, knowledge_dir=None, verbose: bool = 
     cfg = cfg or load_config()
     rc = cfg["rag"]
     kdir = Path(knowledge_dir) if knowledge_dir else resolve_path("paths.knowledge_dir", cfg=cfg)
-    files = sorted(Path(kdir).glob("*.txt"))
+    files = sorted(
+        p for pat in ("*.txt", "*.md")
+        for p in Path(kdir).glob(pat)
+        if p.name != ".gitkeep"
+    )
+    files = sorted(set(files), key=lambda p: p.name)
     if not files:
-        raise RuntimeError(f"no knowledge .txt files in {kdir}; add documents first")
+        raise RuntimeError(f"no knowledge .txt/.md files in {kdir}; add documents first")
 
     col = get_collection(cfg, reset=True)
     ids, docs, metas = [], [], []
