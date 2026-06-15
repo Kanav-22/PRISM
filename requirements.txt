@@ -20,12 +20,17 @@ groq>=0.11            # OPTIONAL: only for the hosted-LLM advisor backend (needs
 
 # Phase 6 - API & integration:
 fastapi>=0.110
+python-multipart>=0.0.18   # REQUIRED: FastAPI File()/UploadFile uploads (/api/diagnose, /upload); bare fastapi does not pull it in
 uvicorn[standard]>=0.29
 watchdog>=4.0
 httpx>=0.27           # FastAPI TestClient (tests)
 
 # Phase 7 - web app (frontend is vanilla JS served by FastAPI; no Node build).
-# psycopg>=3.1        # OPTIONAL: only for the Supabase/Postgres storage backend (hosting)
+# Hosted storage backend (cloud deploy): the Dockerfile defaults
+# PRISM_STORAGE_BACKEND=postgres, so the driver must be present in the image.
+# [binary] ships a prebuilt libpq (python:3.12-slim has no libpq-dev). Local
+# SQLite use never imports it (lazy import in storage/postgres_store.py).
+psycopg[binary]>=3.1
 
 # --- later phases (install when authorized) ---
 # Phase 7 (web app, LAST): frontend stack TBD; deploy Vercel + Render.
