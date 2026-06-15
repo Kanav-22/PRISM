@@ -12,13 +12,15 @@ contract the site depends on is intact.
 Checks (FastAPI TestClient; offline - forces the template advisor for determinism):
   1. website/ exists and is served at /: GET / is the static site (its nav links to
      dashboard.html / workbench.html) and NOT the old console (no data-app=prism-console).
-  2. The site's pages + static assets load: dashboard/history/workbench/results .html,
+  2. The site's pages + static assets load: dashboard/history/workbench/advisor .html,
      js/lib/{api,ws,adapt}.js, styles/tokens.css (200); /app alias serves the site.
   3. POST /api/diagnose returns the web report contract (verdict/severity/health +
      chart arrays incl. severity_detail + cited advice).
   4. The diagnosis is PERSISTED -> GET /diagnoses/{id}/report (history drill-down).
   5. GET /api/bench returns the dashboard schematic shape (config-driven).
   6. POST /api/explain returns model-vs-physics agreement + XAI.
+  7. POST /api/chat returns a grounded, cited advisor answer (the RAG chatbot;
+     offline template-fallback here since GROQ_API_KEY is popped for determinism).
 
 ASCII-only output.
 """
@@ -63,7 +65,7 @@ def main() -> int:
           f"site_nav={'yes' if is_site else 'NO'} console_archived={'yes' if console_gone else 'NO'}")
 
     # 2. pages + static assets load + /app alias
-    pages = ["/dashboard.html", "/history.html", "/workbench.html", "/results.html",
+    pages = ["/dashboard.html", "/history.html", "/workbench.html", "/advisor.html",
              "/js/lib/api.js", "/js/lib/ws.js", "/js/lib/adapt.js", "/styles/tokens.css"]
     codes = {p: client.get(p).status_code for p in pages}
     app_code = client.get("/app/").status_code
@@ -122,6 +124,14 @@ def main() -> int:
     print(f"\n[6] /api/explain: status={rx.status_code} predicted={xb.get('predicted')} "
           f"agree={xb.get('agree')} physics={xb.get('physics_family')}")
 
+    # 7. /api/chat (RAG advisor chatbot) - grounded answer + cited sources
+    rc = client.post("/api/chat", json={"question": "What is BPFO?", "history": []})
+    cb = rc.json() if rc.status_code == 200 else {}
+    c_chat = (rc.status_code == 200 and bool(cb.get("answer"))
+              and bool(cb.get("citations")))
+    print(f"\n[7] /api/chat: status={rc.status_code} backend={cb.get('backend')} "
+          f"citations={len(cb.get('citations', []))}")
+
     app.state.store.close()
     app.state.store = None
     if saved is not None:
@@ -138,9 +148,10 @@ def main() -> int:
     print(f"  [{'PASS' if c_persist else 'FAIL'}] diagnosis persisted -> drill-down report")
     print(f"  [{'PASS' if c_bench else 'FAIL'}] /api/bench returns the schematic shape")
     print(f"  [{'PASS' if c_explain else 'FAIL'}] /api/explain returns model-vs-physics + XAI")
+    print(f"  [{'PASS' if c_chat else 'FAIL'}] /api/chat returns a grounded, cited advisor answer")
 
     passed = (c_root and c_pages and c_app and c_report and c_charts and c_sev
-              and c_advice and c_persist and c_bench and c_explain)
+              and c_advice and c_persist and c_bench and c_explain and c_chat)
     print("\n" + "=" * 70)
     print("PHASE 7 RESULT:", "PASS" if passed else "FAIL")
     print("=" * 70)

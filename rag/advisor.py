@@ -192,6 +192,91 @@ def advise(diag, *, cfg=None, backend=None, n_results=None) -> dict:
             "retrieved": retrieved, "backend": used}
 
 
+# --- free-form Q&A (the chatbot) ----------------------------------------------
+# Same retrieval + grounding + citation discipline as advise(), but driven by a
+# user QUESTION (and optional conversation history) instead of a diagnosis. Used
+# by POST /api/chat. Physics/knowledge is ground truth: answer ONLY from retrieved
+# context, cite sources, and say so when the context does not cover the question.
+
+def _generate_llm_answer(question, history, retrieved, cfg, backend) -> str:
+    """Conversational, context-grounded answer. Raises on failure so answer()
+    can fall back to the retrieval-only template."""
+    context = "\n\n".join(f"[{r['source']}] {r['text']}" for r in retrieved)
+    sys_prompt = (
+        "You are the PRISM advisor, a rotating-machinery vibration expert for the ZHT1 "
+        "rotor test bench. The guiding rule of this system is: physics is ground truth, "
+        "the model only confirms. Answer the user's question using ONLY the provided "
+        "context. Cite the sources you use in square brackets like [file]. If the context "
+        "does not contain the answer, say so plainly and suggest what to check -- never "
+        "invent numbers or facts. Be concise, technical, and practical. ASCII only.")
+    msgs = [{"role": "system", "content": sys_prompt}]
+    for h in (history or [])[-8:]:
+        role = h.get("role") if isinstance(h, dict) else None
+        content = h.get("content") if isinstance(h, dict) else None
+        if role in ("user", "assistant") and content:
+            msgs.append({"role": role, "content": str(content)[:2000]})
+    msgs.append({"role": "user",
+                 "content": f"Context:\n{context}\n\nQuestion: {question}"})
+    model = cfg["rag"]["llm_model"]
+    key = os.environ.get(cfg["rag"]["api_key_env"], "")
+    if backend == "groq":
+        import groq
+        if not key:
+            raise RuntimeError(f"{cfg['rag']['api_key_env']} not set")
+        client = groq.Groq(api_key=key)
+        r = client.chat.completions.create(model=model, messages=msgs,
+                                           temperature=0.2, max_tokens=600)
+        return r.choices[0].message.content.strip()
+    if backend == "anthropic":
+        import anthropic
+        if not key:
+            raise RuntimeError(f"{cfg['rag']['api_key_env']} not set")
+        client = anthropic.Anthropic(api_key=key)
+        amsgs = [m for m in msgs if m["role"] != "system"]
+        r = client.messages.create(model=model, max_tokens=600, system=sys_prompt,
+                                    messages=amsgs)
+        return r.content[0].text.strip()
+    if backend == "ollama":
+        import ollama
+        r = ollama.chat(model=model, messages=msgs)
+        return r["message"]["content"].strip()
+    raise ValueError(f"unknown llm backend: {backend}")
+
+
+def _answer_template(question, retrieved) -> str:
+    """Offline fallback: surface the most relevant indexed knowledge verbatim."""
+    lines = ["QUESTION: " + _ascii(question), "",
+             "No live language model is configured, but here is the most relevant "
+             "indexed knowledge for your question:"]
+    for r in retrieved:
+        lines.append(f"  - {_snippet(r['text'], 280)}  [{r['source']}]")
+    lines.append("")
+    lines.append("(Set rag.llm_backend=groq with GROQ_API_KEY for conversational answers.)")
+    return "\n".join(lines)
+
+
+def answer(question, *, history=None, cfg=None, backend=None, n_results=None) -> dict:
+    """Answer a free-form question, grounded in the indexed knowledge base and
+    citing its sources. history is an optional list of {role, content} turns."""
+    cfg = cfg or load_config()
+    backend = backend or cfg["rag"]["llm_backend"]
+    q = (question or "").strip()
+    retrieved = retrieve(q or "bearing vibration", cfg=cfg, n_results=n_results)
+    used = backend
+    if backend == "template":
+        text = _answer_template(q, retrieved)
+    else:
+        try:
+            text = _generate_llm_answer(q, history, retrieved, cfg, backend)
+        except Exception as e:  # noqa: BLE001 - graceful offline fallback
+            text = (_answer_template(q, retrieved)
+                    + f"\n\n[note: {backend} backend unavailable ({e}); used offline retrieval]")
+            used = "template(fallback)"
+    citations = sorted({r["source"] for r in retrieved})
+    return {"answer": _ascii(text), "citations": citations, "query": q,
+            "retrieved": retrieved, "backend": used}
+
+
 if __name__ == "__main__":
     demo = {"verdict": "outer_race", "severity": "warning", "health_index": 55,
             "shaft_rpm": 2002, "iso_zone": "C",

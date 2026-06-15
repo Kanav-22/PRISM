@@ -179,7 +179,7 @@ tests/
     (`api.js`/`ws.js`/`adapt.js`). Pages: landing (model-first "the model calls it, physics
     proves it"), Dashboard (live bench schematic + trend + WS feed), Workbench (live analyze:
     model headline + readable XAI + conditional severity + physics grid), History (table ->
-    drill-down on the stored report), Signal Lab. Backend report extended with
+    drill-down on the stored report). Backend report extended with
     `charts.{spectrogram,sk,cepstrum,attribution}` + `severity_detail` (api/report.py).
     **W5 cutover:** `api/main.py` mounts `website/` at `/` LAST (API routes match first);
     config `api.serve_website_at_root: true` (reversible). React console (app/console) ARCHIVED

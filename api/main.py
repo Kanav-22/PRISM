@@ -237,6 +237,28 @@ def api_explain(file: UploadFile = File(...), manual_rpm: float | None = None,
             pass
 
 
+@app.post("/api/chat")
+def api_chat(question: str = Body(...), history: list | None = Body(None)):
+    """The RAG advisor as a free-form chatbot: retrieve from the indexed knowledge
+    base -> grounded, cited answer (groq backend live; offline template fallback).
+    Plain def -> runs in the threadpool. Knowledge is ground truth; it never invents."""
+    from rag.advisor import answer
+    q = (question or "").strip()
+    if not q:
+        raise HTTPException(status_code=400, detail="a question is required")
+    if len(q) > 1000:
+        q = q[:1000]
+    hist = [h for h in (history or []) if isinstance(h, dict)][-8:]
+    res = answer(q, history=hist, cfg=load_config())
+    return {
+        "answer": res["answer"],
+        "citations": res["citations"],
+        "sources": [{"source": r["source"], "snippet": (r["text"] or "")[:240]}
+                    for r in res["retrieved"]],
+        "backend": res["backend"],
+    }
+
+
 @app.get("/health")
 def health():
     cfg = load_config()

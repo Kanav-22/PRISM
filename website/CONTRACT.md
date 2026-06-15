@@ -11,7 +11,6 @@ NOT the React console). Keep all three pages visually coherent via the tokens be
 ## Pages
 - `index.html` — Home: 3D rotor hero, scrollytelling story, capabilities, CTA. (REFERENCE PAGE — match its polish.)
 - `workbench.html` — **The Workbench**: a dotted-grid canvas of **draggable / resizable** instrument panels (the signature "movable elements" experience). Healthy⇄Defective toggle.
-- `results.html` — **Signal Lab**: gallery of every signal-processing result (FFT, envelope, orbit, spectrogram, spectral kurtosis, cepstrum, ISO 20816, model-vs-physics), healthy vs defective.
 
 ## Every page's `<head>` + shell (copy verbatim, change `<title>` + active nav)
 ```html
@@ -41,7 +40,7 @@ NOT the React console). Keep all three pages visually coherent via the tokens be
 ## Real data (already on disk)
 `js/data.js` → `window.PRISM_DATA` (light, 900-pt, healthy 1500rpm): `{ meta, wave:[…], spectrum:{f,a}, orbit:{x,y}, faults:{shaft,FTF,BPFO,BPFI,BSF} }` (normalised 0..1).
 
-`js/site-data.js` → `window.PRISM_SITE` (full pipeline, **use for results.html + workbench.html**):
+`js/site-data.js` → `window.PRISM_SITE` (full pipeline, **use for workbench.html + the landing page**):
 ```
 { geometry:{part,Nb,Bd,Pd,theta_deg,estimated},
   model:{arch,macro_f1,agree}, iso_boundaries:{A_B,B_C,C_D},

@@ -31,18 +31,17 @@ link out to, the FastAPI backend / production console.
 |------|------|
 | `index.html` | Home — draggable 3D bearing/rotor hero, scrollytelling story (Listen / Transform / Decide), capabilities, telemetry ticker. |
 | `workbench.html` | **The Workbench** — a dotted-grid canvas of **drag / drop / resize** instrument panels you rearrange. Healthy ⇄ Defective toggle. Layout persists in `localStorage`. |
-| `results.html` | **Signal Lab** — the full signal-processing chain on real data (FFT, Hilbert envelope, orbit, STFT spectrogram, spectral kurtosis, cepstrum, ISO 20816, model-vs-physics + attribution), Healthy vs Defective. |
 
 ## Structure
 
 ```
 website/
-  index.html  workbench.html  results.html
+  index.html  dashboard.html  workbench.html  history.html
   CONTRACT.md            # binding design/API spec (tokens, data shapes, chart/drag APIs)
-  styles/  tokens.css base.css home.css workbench.css results.css
+  styles/  tokens.css base.css home.css workbench.css
   js/      data.js            # light real data (window.PRISM_DATA)
            site-data.js       # full pipeline output, healthy + defective (window.PRISM_SITE)
-           home.js workbench.js results.js
+           home.js workbench.js
            lib/ charts.js      # Canvas2D instrument primitives (window.PrismCharts)
                 drag.js        # movable/resizable panels (window.PrismDrag)
                 reveal.js      # scroll-reveal, count-up, nav state
@@ -65,7 +64,7 @@ source of truth — BPFO 76.3 Hz / BPFI 123.7 Hz at 1500 rpm for the confirmed S
 ## Verify
 
 ```bash
-python .tmp_qa/site_check.py index workbench results
+python .tmp_qa/site_check.py index workbench
 ```
 
 Serves the folder, drives headless Edge, asserts each page renders (charts sized, globals defined,

@@ -7,6 +7,7 @@ from __future__ import annotations
 import types
 import unittest
 
+import rag.advisor as advisor
 from rag.advisor import build_query, diagnosis_from_physics
 from rag.ingest import chunk_text
 
@@ -54,6 +55,41 @@ class TestQuery(unittest.TestCase):
         self.assertEqual(out["iso_zone"], "C")
         self.assertEqual(out["shaft_rpm"], 2002)
         self.assertEqual(out["matched"][0]["label"], "BPFO x1")
+
+
+class TestAnswer(unittest.TestCase):
+    """The free-form chatbot answer(). Retrieval is monkeypatched so this stays a
+    pure unit test (no chroma index, no live LLM): backend='template' surfaces the
+    retrieved knowledge verbatim and cites unique, sorted sources."""
+
+    def setUp(self):
+        self._orig = advisor.retrieve
+        advisor.retrieve = lambda q, **k: [
+            {"text": "BPFO is the ball pass frequency, outer race.",
+             "source": "bearing_fault_kb.txt", "distance": 0.1},
+            {"text": "PRISM physics is ground truth; the model confirms.",
+             "source": "prism_system_overview.txt", "distance": 0.2},
+            {"text": "BPFO repeats with each ball passing the outer-race defect.",
+             "source": "bearing_fault_kb.txt", "distance": 0.3},
+        ]
+
+    def tearDown(self):
+        advisor.retrieve = self._orig
+
+    def test_template_answer_is_grounded_and_cited(self):
+        r = advisor.answer("what is bpfo?", backend="template")
+        self.assertTrue(r["answer"])
+        self.assertEqual(r["backend"], "template")
+        # citations: unique + sorted, drawn from the retrieved sources
+        self.assertEqual(r["citations"], sorted(set(r["citations"])))
+        self.assertEqual(set(r["citations"]),
+                         {"bearing_fault_kb.txt", "prism_system_overview.txt"})
+        # the answer surfaces a source tag (grounding is visible)
+        self.assertIn("[bearing_fault_kb.txt]", r["answer"])
+
+    def test_empty_question_still_retrieves(self):
+        r = advisor.answer("", backend="template")
+        self.assertTrue(r["citations"])
 
 
 if __name__ == "__main__":

@@ -42,8 +42,8 @@ def _downsample(freqs, amp, *, fmax, n=1200):
     return freqs.round(3).tolist(), amp.round(6).tolist()
 
 
-# --- advanced "Signal Lab" charts (W3 parity) -------------------------------
-# These mirror what the showcase site renders (spectrogram / spectral-kurtosis /
+# --- advanced instrument charts (Workbench) ---------------------------------
+# These feed the Workbench panels (spectrogram / spectral-kurtosis /
 # cepstrum / attribution) but from LIVE data. All are physics-derived (no model);
 # each is computed resiliently by the caller (a failure drops that one panel to
 # null, exactly like orbit). Sizes are kept browser-small via index downsampling.
