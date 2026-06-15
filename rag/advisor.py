@@ -198,15 +198,51 @@ def advise(diag, *, cfg=None, backend=None, n_results=None) -> dict:
 # by POST /api/chat. Physics/knowledge is ground truth: answer ONLY from retrieved
 # context, cite sources, and say so when the context does not cover the question.
 
-def _generate_llm_answer(question, history, retrieved, cfg, backend) -> str:
+def _format_context_block(ctx) -> str:
+    """Render the operator's current reading into a compact, readable block so the
+    LLM (or the offline template) can answer specifically about it."""
+    if not ctx or not isinstance(ctx, dict):
+        return ""
+    lines = ["CURRENT READING (the operator's latest diagnosis on the bench):"]
+    if ctx.get("file"):
+        lines.append(f"  file={ctx['file']}")
+    base = _format_numbers(ctx)
+    if base:
+        lines.append("  " + base)
+    if ctx.get("bearing"):
+        lines.append(f"  bearing={ctx['bearing']}")
+    matched = [m for m in (ctx.get("matched") or []) if isinstance(m, dict)]
+    hzs = [f"{m.get('label')} ~ {float(m.get('hz')):.1f} Hz"
+           for m in matched[:6] if m.get("hz") is not None]
+    if hzs:
+        lines.append("  matched fault frequencies: " + ", ".join(hzs))
+    mod = ctx.get("modulation")
+    if isinstance(mod, dict) and mod.get("family"):
+        dp = mod.get("depth_pct")
+        lines.append(f"  {mod['family']} envelope modulation depth"
+                     + (f" = {float(dp):.1f}%" if isinstance(dp, (int, float)) else ""))
+    mdl = ctx.get("model")
+    if isinstance(mdl, dict) and mdl.get("predicted"):
+        conf = mdl.get("confidence")
+        confs = f" at {float(conf) * 100:.0f}% confidence" if isinstance(conf, (int, float)) else ""
+        agree = ("model and physics AGREE" if mdl.get("agree")
+                 else "model and physics DISAGREE (physics wins)")
+        lines.append(f"  model predicted {mdl['predicted']}{confs}; {agree}")
+    return "\n".join(lines)
+
+
+def _generate_llm_answer(question, history, retrieved, cfg, backend, context=None) -> str:
     """Conversational, context-grounded answer. Raises on failure so answer()
     can fall back to the retrieval-only template."""
-    context = "\n\n".join(f"[{r['source']}] {r['text']}" for r in retrieved)
+    kb = "\n\n".join(f"[{r['source']}] {r['text']}" for r in retrieved)
+    reading = _format_context_block(context)
     sys_prompt = (
         "You are the PRISM advisor, a rotating-machinery vibration expert for the ZHT1 "
         "rotor test bench. The guiding rule of this system is: physics is ground truth, "
         "the model only confirms. Answer the user's question using ONLY the provided "
-        "context. Cite the sources you use in square brackets like [file]. If the context "
+        "knowledge context (and the CURRENT READING numbers when given). Cite knowledge "
+        "sources in square brackets like [file]. When a CURRENT READING is provided, "
+        "answer specifically about it and refer to its actual numbers. If the context "
         "does not contain the answer, say so plainly and suggest what to check -- never "
         "invent numbers or facts. Be concise, technical, and practical. ASCII only.")
     msgs = [{"role": "system", "content": sys_prompt}]
@@ -215,8 +251,9 @@ def _generate_llm_answer(question, history, retrieved, cfg, backend) -> str:
         content = h.get("content") if isinstance(h, dict) else None
         if role in ("user", "assistant") and content:
             msgs.append({"role": role, "content": str(content)[:2000]})
-    msgs.append({"role": "user",
-                 "content": f"Context:\n{context}\n\nQuestion: {question}"})
+    user = ((reading + "\n\n") if reading else "") + \
+        f"Knowledge context:\n{kb}\n\nQuestion: {question}"
+    msgs.append({"role": "user", "content": user})
     model = cfg["rag"]["llm_model"]
     key = os.environ.get(cfg["rag"]["api_key_env"], "")
     if backend == "groq":
@@ -243,11 +280,16 @@ def _generate_llm_answer(question, history, retrieved, cfg, backend) -> str:
     raise ValueError(f"unknown llm backend: {backend}")
 
 
-def _answer_template(question, retrieved) -> str:
-    """Offline fallback: surface the most relevant indexed knowledge verbatim."""
-    lines = ["QUESTION: " + _ascii(question), "",
-             "No live language model is configured, but here is the most relevant "
-             "indexed knowledge for your question:"]
+def _answer_template(question, retrieved, context=None) -> str:
+    """Offline fallback: surface the operator's reading + the most relevant
+    indexed knowledge verbatim."""
+    lines = ["QUESTION: " + _ascii(question), ""]
+    reading = _format_context_block(context)
+    if reading:
+        lines.append(_ascii(reading))
+        lines.append("")
+    lines.append("No live language model is configured, but here is the most relevant "
+                 "indexed knowledge for your question:")
     for r in retrieved:
         lines.append(f"  - {_snippet(r['text'], 280)}  [{r['source']}]")
     lines.append("")
@@ -255,21 +297,32 @@ def _answer_template(question, retrieved) -> str:
     return "\n".join(lines)
 
 
-def answer(question, *, history=None, cfg=None, backend=None, n_results=None) -> dict:
+def answer(question, *, history=None, context=None, cfg=None, backend=None,
+           n_results=None) -> dict:
     """Answer a free-form question, grounded in the indexed knowledge base and
-    citing its sources. history is an optional list of {role, content} turns."""
+    citing its sources. history is an optional list of {role, content} turns;
+    context is an optional dict describing the operator's current reading (verdict,
+    matched fault frequencies, ISO zone, model call) -> answers get reading-specific."""
     cfg = cfg or load_config()
     backend = backend or cfg["rag"]["llm_backend"]
     q = (question or "").strip()
-    retrieved = retrieve(q or "bearing vibration", cfg=cfg, n_results=n_results)
+    rq = q or "bearing vibration"
+    if context:
+        try:  # enrich retrieval with the reading's verdict/fault families
+            extra = build_query(context)
+            if extra:
+                rq = (q + " ; " + extra).strip(" ;") or extra
+        except Exception:  # noqa: BLE001 - context is best-effort enrichment
+            pass
+    retrieved = retrieve(rq, cfg=cfg, n_results=n_results)
     used = backend
     if backend == "template":
-        text = _answer_template(q, retrieved)
+        text = _answer_template(q, retrieved, context)
     else:
         try:
-            text = _generate_llm_answer(q, history, retrieved, cfg, backend)
+            text = _generate_llm_answer(q, history, retrieved, cfg, backend, context)
         except Exception as e:  # noqa: BLE001 - graceful offline fallback
-            text = (_answer_template(q, retrieved)
+            text = (_answer_template(q, retrieved, context)
                     + f"\n\n[note: {backend} backend unavailable ({e}); used offline retrieval]")
             used = "template(fallback)"
     citations = sorted({r["source"] for r in retrieved})
