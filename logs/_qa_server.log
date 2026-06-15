@@ -1,0 +1,88 @@
+INFO:     Started server process [84480]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+ERROR:    [Errno 10048] error while attempting to bind on address ('127.0.0.1', 8000): only one usage of each socket address (protocolINFO:     127.0.0.1:60340 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60341 - "GET /static/mock/report.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60359 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60359 - "GET /static/css/tokens.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60360 - "GET /static/css/app.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60361 - "GET /static/css/panels.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60366 - "GET /static/js/charts.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60366 - "GET /static/js/render.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60366 - "GET /static/js/anim.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60366 - "GET /static/js/explain.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60366 - "GET /static/js/monitor.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60366 - "GET /static/js/theme.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60366 - "GET /static/js/main.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60366 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:60372 - "GET /static/mock/report.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60376 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:60372 - "GET /diagnoses HTTP/1.1" 200 OK
+INFO:     connection closed
+INFO:     127.0.0.1:60412 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60412 - "GET /static/css/tokens.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60413 - "GET /static/css/app.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60414 - "GET /static/css/panels.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60419 - "GET /static/js/charts.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60419 - "GET /static/js/render.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60419 - "GET /static/js/anim.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60419 - "GET /static/js/explain.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60419 - "GET /static/js/monitor.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60419 - "GET /static/js/theme.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60419 - "GET /static/js/main.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60426 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:60426 - "GET /static/mock/report.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60626 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60626 - "GET /static/css/tokens.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60627 - "GET /static/css/app.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60628 - "GET /static/css/panels.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60633 - "GET /static/js/charts.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60633 - "GET /static/js/render.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60633 - "GET /static/js/anim.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60633 - "GET /static/js/explain.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60633 - "GET /static/js/monitor.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60633 - "GET /static/js/theme.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60633 - "GET /static/js/main.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60636 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:60636 - "GET /static/mock/report.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60664 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60664 - "GET /static/css/tokens.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60665 - "GET /static/css/app.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60666 - "GET /static/css/panels.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60674 - "GET /static/js/charts.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60674 - "GET /static/js/render.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60674 - "GET /static/js/anim.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60674 - "GET /static/js/explain.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60674 - "GET /static/js/monitor.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60674 - "GET /static/js/theme.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60674 - "GET /static/js/main.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60677 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:60677 - "GET /static/mock/report.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62305 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63698 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63698 - "GET /static/css/tokens.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52117 - "GET /static/css/app.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53858 - "GET /static/css/panels.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52117 - "GET /static/js/render.js HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:53858 - "GET /static/js/charts.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63698 - "GET /static/js/monitor.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52117 - "GET /static/js/explain.js HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:53858 - "GET /static/js/anim.js HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:60296 - "GET /static/js/theme.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54506 - "GET /static/js/main.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54506 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:50916 - "GET /static/mock/report.json HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:64322 - "GET /static/mock/explain.json HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:59497 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:50289 - "GET /diagnoses HTTP/1.1" 200 OK
+INFO:     connection closed
+INFO:     127.0.0.1:55078 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:50209 - "GET /diagnoses HTTP/1.1" 200 OK
+INFO:     connection closed
+INFO:     127.0.0.1:50131 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:61490 - "GET /diagnoses HTTP/1.1" 200 OK
+INFO:     connection closed

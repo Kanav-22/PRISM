@@ -1,0 +1,115 @@
+/* dashboard.css — Phase C live dashboard: page grid, status card, feed,
+   and the BenchSchematic (.bench__*) styling. Tokens only — works in all
+   three themes; the night theme is the design target. */
+
+.dash__kicker { margin-bottom: .2rem; }
+.dash__title {
+  font-family: var(--mono); letter-spacing: .12em;
+  font-size: var(--fs-xl); margin-bottom: var(--s4);
+}
+
+.dash {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--s4);
+  align-items: stretch;
+}
+.dash .card + .card { margin-top: 0; }   /* grid gap rules the spacing here */
+
+/* ------------------------------------------------------------ status card */
+.dash__status .dash__state { display: flex; flex-direction: column; gap: .6rem; }
+.dash__status { border-left: 3px solid var(--sev, var(--line-strong)); }
+.dash__verdict { font-size: var(--fs-lg); letter-spacing: .02em; }
+.dash__ring { display: flex; align-items: center; gap: .9rem; }
+.dash__ringlabel {
+  font-family: var(--mono); font-size: .68rem; letter-spacing: .18em;
+  text-transform: uppercase; color: var(--muted);
+}
+.dash__meta { font-size: .8rem; }
+.dash__empty { font-size: var(--fs-sm); }
+
+/* -------------------------------------------------------------- live feed */
+.dash__feedlist { list-style: none; }
+.dash__feedlist li { border-top: 1px dashed var(--line); font-size: .78rem; }
+.dash__feedlist li:first-child { border-top: none; }
+.dash__feedlink {
+  display: block; padding: .45rem .3rem; color: var(--ink);
+  text-decoration: none; border-radius: var(--r-sm);
+}
+a.dash__feedlink:hover { background: var(--accent-soft); }
+.dash__feedlink .badge { margin-right: .55rem; }
+.dash__feedverdict { color: var(--ink); }
+
+/* ========================================================================
+   BENCH SCHEMATIC (drawn from the physical ZHT1 rig)
+   ======================================================================== */
+.bench__svg { width: 100%; height: auto; display: block; }
+.bench.is-down .bench__svg { opacity: .45; filter: saturate(.25); }
+
+/* metalwork */
+.bench__rail  { fill: var(--surface-2); stroke: var(--line-strong); stroke-width: 1; }
+.bench__slot  { fill: var(--bg); }
+.bench__metal { fill: var(--surface-2); stroke: var(--line-strong); stroke-width: 1.25; }
+.bench__fin   { stroke: var(--line); stroke-width: 1; }
+.bench__shaft { fill: var(--line-strong); }
+
+/* bearing pedestals: live fault highlight on the bores */
+.bench__bore     { fill: var(--bg); stroke: var(--accent); stroke-width: 1.5; }
+.bench__shaftend { fill: var(--surface-2); stroke: var(--line-strong); stroke-width: 1; }
+.bench__ped.is-fault .bench__bore {
+  fill: var(--sev-soft, var(--crit-soft));
+  stroke: var(--sev, var(--crit));
+  stroke-width: 2;
+  filter: drop-shadow(0 0 6px var(--sev, var(--crit)));
+}
+
+/* sensors */
+.bench__sensor { fill: var(--accent); }
+.bench__vel    { fill: var(--surface-2); stroke: var(--line-strong); stroke-width: 1.25; }
+.bench__vel.iso-ok   { fill: var(--ok-soft);   stroke: var(--ok); }
+.bench__vel.iso-warn { fill: var(--warn-soft); stroke: var(--warn); }
+.bench__vel.iso-crit { fill: var(--crit-soft); stroke: var(--crit); }
+.bench__probe   { fill: var(--accent); }
+.bench__probe-x { stroke: var(--accent); stroke-width: 6; stroke-linecap: round; }
+.bench__gapline { stroke: var(--accent-ink); stroke-width: 1; stroke-dasharray: 2 2; }
+
+/* rotor disc + spin (duration set inline from live rpm; slowed ~20x) */
+.bench__disc { fill: var(--surface-2); stroke: var(--line-strong); stroke-width: 1.5; }
+.bench__hole { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+.bench__hub  { fill: var(--bg); stroke: var(--accent); stroke-width: 1.5; }
+.bench__key  { stroke: var(--accent-ink); stroke-width: 2.5; stroke-linecap: round; }
+.bench__discrot { transform-box: fill-box; transform-origin: center; }
+.bench__discrot.is-spinning { animation: bench-spin 1s linear infinite; }
+@keyframes bench-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .bench__discrot.is-spinning { animation: none; }
+}
+
+/* annotation layer */
+.bench__leader  { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
+.bench svg text { font-family: var(--mono); }
+.bench__label   { fill: var(--accent-ink); font-size: 11px; letter-spacing: .08em; }
+.bench__caption { fill: var(--muted); font-size: 10px; letter-spacing: .18em; }
+.bench__axis    { fill: var(--muted); font-size: 10px; }
+.bench__rpm     { fill: var(--ink); font-size: 21px; font-weight: 600; letter-spacing: .04em; }
+.bench__faulttag {
+  fill: var(--sev, var(--crit)); font-size: 11px; letter-spacing: .14em;
+}
+
+/* footnotes */
+.bench__meta { margin-top: .5rem; font-size: .72rem; color: var(--accent-ink);
+               letter-spacing: .06em; }
+.bench__note { font-size: .72rem; color: var(--muted); margin-top: .15rem; }
+
+/* ------------------------------------------------------------- responsive */
+@media (max-width: 980px) {
+  .dash { grid-template-columns: minmax(0, 1fr); }
+}
+/* The schematic is drawn in a fixed 960x340 viewBox; below ~560px a uniform
+   scale would shrink the 10-11px annotations past legibility. Instead let the
+   bench scroll horizontally and hold a readable minimum width so labels, the
+   probe rail and captions stay sharp and pannable on phones. */
+@media (max-width: 560px) {
+  .bench { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .bench__svg { min-width: 480px; }
+}

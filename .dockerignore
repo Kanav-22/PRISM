@@ -1,0 +1,42 @@
+# Keep the deploy image lean: exclude data, scratch, builds, and dev-only trees.
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+
+# large lab data (users upload their own recordings).
+# NOTE: do NOT use a bare *.txt here -- it would exclude requirements.txt.
+data/
+defective/
+healthy/
+
+# scratch / QA / screenshots
+.tmp_qa/
+*.bak
+
+# node + the ARCHIVED React console (the product is the zero-build website/)
+node_modules/
+app/console/
+app/_legacy/
+_frontend_v1_backup/
+
+# local SQLite stores (cloud uses Supabase)
+*.sqlite
+*.sqlite3
+storage/*.db
+
+# python caches / venvs
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# agent/session + editor
+.claude/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

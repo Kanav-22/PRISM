@@ -1,0 +1,268 @@
+/* report.css -- styles for ReportView and its sub-components.
+   Uses ONLY CSS custom properties from tokens.css -- no hardcoded colors.
+   ASCII-only; namespace: .report__* */
+
+/* =========================================================================
+   HEADER CARD
+   ========================================================================= */
+
+.report__head {
+  border-left: 3px solid var(--sev, var(--accent));
+  box-shadow: 0 0 26px var(--sev-soft, var(--accent-soft));
+}
+
+.report__head-body {
+  display: flex;
+  gap: var(--s5);
+  align-items: flex-start;
+  flex-wrap: wrap;
+  margin-top: var(--s3);
+}
+
+.report__head-left {
+  flex: 1 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.report__head-left h2 {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  margin-top: var(--s2);
+  margin-bottom: 0;
+}
+
+.report__head-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--s2);
+  flex-shrink: 0;
+}
+
+.report__ring-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s1);
+}
+
+.report__ring-label {
+  font-size: var(--fs-xs);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.report__iso {
+  font-size: var(--fs-xs);
+  letter-spacing: .08em;
+  color: var(--sev, var(--accent));
+  border: 1px solid var(--sev, var(--line));
+  background: var(--sev-soft, var(--surface-2));
+  padding: .15rem .5rem;
+  border-radius: var(--r-sm);
+}
+
+.report__meta {
+  font-size: var(--fs-xs);
+  letter-spacing: .04em;
+  color: var(--ink);
+}
+
+/* =========================================================================
+   CHARTS GRID
+   ========================================================================= */
+
+.report__charts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s4);
+  margin-top: var(--s4);
+}
+
+@media (max-width: 900px) {
+  .report__charts {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* =========================================================================
+   MATCHED FAULT-FREQUENCY TABLE
+   ========================================================================= */
+
+.report__tablewrap {
+  overflow-x: auto;
+  /* Prevent horizontal overflow from breaking the parent layout at narrow
+     viewports (e.g., 390px); the table scrolls inside this container. */
+  max-width: 100%;
+}
+
+.report__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.report__table thead th {
+  font-family: var(--mono);
+  font-size: .68rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: left;
+  padding: var(--s2) var(--s3);
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.report__table thead th.report__num {
+  text-align: right;
+}
+
+.report__table tbody td {
+  padding: var(--s2) var(--s3);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  vertical-align: middle;
+}
+
+.report__table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.report__num {
+  text-align: right;
+  font-family: var(--mono);
+}
+
+/* =========================================================================
+   FAULT FAMILY CHIPS
+   ========================================================================= */
+
+.report__families {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.report__family {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  font-size: var(--fs-sm);
+}
+
+.report__family.is-confirmed {
+  background: var(--crit-soft);
+  border-color: var(--crit);
+}
+
+.report__family-status {
+  color: var(--ink);
+  font-size: var(--fs-xs);
+}
+
+.report__family.is-confirmed .report__family-status {
+  color: var(--crit);
+  font-weight: 600;
+}
+
+.report__family-detail {
+  font-size: var(--fs-xs);
+}
+
+/* =========================================================================
+   FAULT FAMILY LABEL COLORS  (matches chart palette in Plot.tsx)
+   ========================================================================= */
+
+.fam-BPFO  { color: var(--crit);   }
+.fam-BPFI  { color: var(--warn);   }
+.fam-BSF   { color: var(--watch);  }
+.fam-BDF   { color: var(--watch);  }
+.fam-FTF   { color: var(--ok);     }
+.fam-shaft { color: var(--accent); }
+
+/* =========================================================================
+   FINDINGS LIST
+   ========================================================================= */
+
+.report__findings {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.report__findings li {
+  padding-left: var(--s4);
+  position: relative;
+  color: var(--ink);
+  font-size: var(--fs-sm);
+}
+
+.report__findings li::before {
+  content: '->';
+  position: absolute;
+  left: 0;
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+/* =========================================================================
+   ADVICE CARD
+   ========================================================================= */
+
+.report__advice-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  margin-bottom: var(--s3);
+}
+
+.report__advice-text p {
+  font-size: var(--fs-sm);
+  color: var(--ink);
+  line-height: 1.6;
+}
+
+.report__citations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+
+.report__citation {
+  font-size: var(--fs-xs);
+  letter-spacing: .04em;
+  padding: .15rem .5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+/* =========================================================================
+   MISC UTILITIES
+   ========================================================================= */
+
+.report__empty {
+  font-size: var(--fs-sm);
+}
+
+/* Stack cards with gap when .report is the container */
+.report > .card + .card,
+.report > .report__charts + .card {
+  margin-top: var(--s4);
+}
+
+/* Override .card + .card sibling rule so the charts grid also gets gap */
+.report__charts + .card {
+  margin-top: var(--s4);
+}

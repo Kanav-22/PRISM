@@ -1,0 +1,50 @@
+/* ============================================================================
+   history.css -- PRISM diagnosis history: table + drill-down. Reuses the
+   workbench grid (.wb-stage/.wb-panel) for the stored-report charts.
+   ========================================================================== */
+.hist-wrap { padding-block: var(--s6) var(--s8); }
+.hist-head { margin-bottom: var(--s4); }
+.hist-head .h2 { margin-top: var(--s2); }
+.hist-panel { padding: 0; overflow: hidden; }
+.hist-msg { color: var(--muted); padding: var(--s4); }
+
+/* ---- badge (shared look) ------------------------------------------------- */
+.badge { display: inline-block; font-family: var(--font-mono); font-size: var(--fs-2xs);
+  letter-spacing: 0.1em; text-transform: uppercase; padding: 0.2em 0.6em; border-radius: var(--r-xs);
+  background: var(--panel-2, #161e22); color: var(--ink-dim); border: 1px solid var(--line-2); }
+.badge.sev-healthy, .badge.sev-watch { color: var(--ok); border-color: var(--ok); }
+.badge.sev-warning { color: var(--warn); border-color: var(--warn); }
+.badge.sev-critical { color: var(--crit); border-color: var(--crit); }
+
+/* ---- table --------------------------------------------------------------- */
+.hist-tablewrap { overflow-x: auto; }
+.hist-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.hist-table th, .hist-table td { text-align: left; padding: 0.7em 1em; white-space: nowrap; }
+.hist-table th { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line-2); }
+.hist-table td { border-bottom: 1px solid var(--line); color: var(--ink-dim); }
+.hist-table .num { text-align: right; }
+.hist-table tbody tr { cursor: pointer; transition: background var(--dur-2, 0.15s); outline: none; }
+.hist-table tbody tr:hover, .hist-table tbody tr:focus-visible { background: var(--panel-2, #161e22); }
+.hist-table tbody tr:focus-visible { box-shadow: inset 2px 0 0 var(--signal); }
+.hist-verdict { display: inline-flex; align-items: center; gap: 0.6em; }
+.hist-verdict span:last-child { color: var(--ink); }
+
+/* ---- drill-down ---------------------------------------------------------- */
+.hist-back { margin-bottom: var(--s4); display: inline-block; }
+.hist-detail-head { display: flex; flex-wrap: wrap; gap: var(--s4) var(--s6);
+  justify-content: space-between; align-items: flex-start; margin-bottom: var(--s4);
+  padding-bottom: var(--s4); border-bottom: 1px solid var(--line-2); }
+.hist-call { text-transform: lowercase; margin: var(--s1) 0; }
+.hist-detail-head.sev-critical .hist-call { color: var(--crit); }
+.hist-detail-head.sev-warning .hist-call { color: var(--warn); }
+.hist-stats { display: grid; grid-template-columns: auto auto; gap: 0.3rem 1rem; align-content: start; }
+.hist-stats dt { color: var(--muted); }
+.hist-sev { margin-bottom: var(--s4); }
+.hist-sevgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.5rem 1.2rem; margin-top: var(--s2); }
+.hist-sevgrid dt { color: var(--muted); font-size: var(--fs-2xs); letter-spacing: 0.06em; }
+.hist-sevnote { color: var(--faint); font-size: var(--fs-2xs); line-height: 1.6; margin-top: var(--s3); }
+.hist-grid { margin: 0; }
+.hist-advice { margin-top: var(--s4); }
+.hist-advicetext { color: var(--ink-dim); line-height: 1.7; }
+.hist-cite { margin-top: var(--s2); font-size: var(--fs-2xs); }

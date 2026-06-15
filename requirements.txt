@@ -1,0 +1,32 @@
+# PRISM_BEST dependencies (Python 3.12)
+
+# Phase 0-2 - foundation, ingestion, physics, data:
+numpy>=1.26
+scipy>=1.11
+pandas>=2.0
+pyyaml>=6.0
+
+# Phase 3 - model:
+torch>=2.2
+scikit-learn>=1.4
+
+# Phase 4 - XAI:
+shap>=0.45
+
+# Phase 5 - RAG (retrieval is local/free; ChromaDB ships MiniLM/ONNX embeddings):
+chromadb>=0.5
+groq>=0.11            # OPTIONAL: only for the hosted-LLM advisor backend (needs GROQ_API_KEY)
+# anthropic>=0.40     # OPTIONAL alternative advisor backend (needs ANTHROPIC_API_KEY)
+
+# Phase 6 - API & integration:
+fastapi>=0.110
+uvicorn[standard]>=0.29
+watchdog>=4.0
+httpx>=0.27           # FastAPI TestClient (tests)
+
+# Phase 7 - web app (frontend is vanilla JS served by FastAPI; no Node build).
+# psycopg>=3.1        # OPTIONAL: only for the Supabase/Postgres storage backend (hosting)
+
+# --- later phases (install when authorized) ---
+# Phase 7 (web app, LAST): frontend stack TBD; deploy Vercel + Render.
+# tests use the stdlib unittest; pytest optional.

@@ -1,0 +1,363 @@
+/* analyze.css — Analyze page + ExplainCard styles.
+   All selectors namespaced .analyze__* or .explain__*.
+   Tokens only: no hardcoded colours or sizes. ASCII only. */
+
+/* ------------------------------------------------------------------ drop zone */
+.analyze__drop {
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  padding: var(--s7) var(--s5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s3);
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+  text-align: center;
+  user-select: none;
+}
+
+.analyze__drop:hover,
+.analyze__drop.is-over {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.analyze__drop-hint {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+
+.analyze__drop-file {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.analyze__drop-name {
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  color: var(--ink);
+  word-break: break-all;
+}
+
+.analyze__drop-size {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ rpm row */
+.analyze__rpm-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin-top: var(--s4);
+  flex-wrap: wrap;
+}
+
+.analyze__rpm-row label {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.analyze__rpm-input {
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  padding: .3rem .6rem;
+  width: 9rem;
+  outline: none;
+  transition: border-color var(--dur) var(--ease);
+}
+
+.analyze__rpm-input:focus {
+  border-color: var(--accent);
+}
+
+/* ------------------------------------------------------------------ run button */
+.analyze__run {
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  cursor: pointer;
+  padding: .5rem 1.4rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--r-sm);
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  transition:
+    box-shadow var(--dur) var(--ease),
+    opacity var(--dur) var(--ease);
+}
+
+.analyze__run:not(:disabled):hover {
+  box-shadow: 0 0 18px var(--accent-soft);
+}
+
+.analyze__run:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+/* ------------------------------------------------------------------ busy skeletons */
+.analyze__skeletons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  margin-top: var(--s4);
+}
+
+/* ------------------------------------------------------------------ error card */
+.analyze__error {
+  border: 1px solid var(--crit);
+  border-radius: var(--r-md);
+  background: var(--crit-soft);
+  padding: var(--s4) var(--s5);
+  margin-top: var(--s4);
+}
+
+.analyze__error-label {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--crit);
+  margin-bottom: var(--s2);
+}
+
+.analyze__error-text {
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  color: var(--crit);
+  word-break: break-all;
+}
+
+/* ------------------------------------------------------------------ explain section */
+.analyze__explain-note {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  margin-top: var(--s3);
+  line-height: 1.5;
+}
+
+.analyze__explain-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  flex-wrap: wrap;
+  margin-top: var(--s3);
+}
+
+/* ========================================================================
+   ExplainCard
+   ======================================================================== */
+
+/* verdict banner */
+.explain__verdict {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  padding: .45rem 1rem;
+  border-radius: var(--r-sm);
+  margin-bottom: var(--s4);
+  display: inline-block;
+}
+
+.explain__verdict.is-agree {
+  color: var(--ok);
+  border: 1px solid var(--ok);
+  background: var(--ok-soft);
+}
+
+.explain__verdict.is-disagree {
+  color: var(--crit);
+  border: 1px solid var(--crit);
+  background: var(--crit-soft);
+}
+
+/* model vs physics row */
+.explain__mv-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s4) var(--s6);
+  margin-bottom: var(--s4);
+}
+
+.explain__mv-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+
+.explain__mv-label {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.explain__mv-value {
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  color: var(--ink);
+}
+
+/* section headings inside explain card */
+.explain__section-head {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: var(--s2);
+  margin-top: var(--s4);
+}
+
+/* physics band energy table */
+.explain__band-table {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.explain__band-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.explain__band-row:last-child {
+  border-bottom: none;
+}
+
+.explain__band-label {
+  font-size: var(--fs-sm);
+  color: var(--ink);
+}
+
+.explain__band-value {
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+/* frequency chips */
+.explain__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.explain__chip {
+  font-family: var(--mono);
+  font-size: .72rem;
+  padding: .2rem .5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  background: var(--surface-2);
+}
+
+/* overlay lines */
+.explain__overlay-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.explain__overlay-item {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* counterfactual block */
+.explain__cf-block {
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  padding: var(--s3) var(--s4);
+  margin-top: var(--s3);
+}
+
+.explain__cf-sentence {
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  color: var(--ink);
+  line-height: 1.55;
+}
+
+.explain__cf-note {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  margin-top: var(--s2);
+  font-style: italic;
+}
+
+/* footer notes */
+.explain__footer {
+  margin-top: var(--s4);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+
+.explain__footer-note {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.explain__footer-arch {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ responsive */
+@media (max-width: 390px) {
+  .analyze__drop {
+    padding: var(--s5) var(--s3);
+  }
+
+  .analyze__rpm-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .analyze__rpm-input {
+    width: 100%;
+  }
+
+  .analyze__run {
+    width: 100%;
+    text-align: center;
+  }
+
+  .explain__mv-row {
+    flex-direction: column;
+    gap: var(--s3);
+  }
+
+  .explain__chips {
+    gap: var(--s1);
+  }
+}

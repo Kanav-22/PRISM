@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<!--
+  PRISM_BEST - bespoke clinical dual-view UI (Phase 7, v1).
+  Structure + element IDs are the contract the JS modules build against:
+
+    window.PrismCharts.spectrum(elId, chartData)   // chartData = report.charts.spectrum
+    window.PrismCharts.envelope(elId, chartData)   // includes .fault_lines overlay
+    window.PrismCharts.orbit(elId, chartData|null)
+    window.PrismRender.renderReport(report)        // fills operator+expert+advice
+    window.PrismRender.setView('operator'|'expert')
+    window.PrismAnim.onReport()                    // reveal/animate after a report renders
+
+  Containers the modules target:
+    #operator-view  #expert-view  #advice-text  #advice-citations  #advice-backend
+    #matched-tbody  #findings-list  #families-list
+    #chart-spectrum  #chart-envelope  #chart-orbit
+    #verdict-badge  #verdict-state  #health-value  #health-ring  #iso-pill  #shaft-meta
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PRISM_BEST - Bearing & Rotor Health</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+  <link rel="stylesheet" href="/static/css/tokens.css" />
+  <link rel="stylesheet" href="/static/css/app.css" />
+  <link rel="stylesheet" href="/static/css/panels.css" />
+</head>
+<body>
+  <div id="app-shell">
+
+    <!-- ===== Header ===== -->
+    <header class="app-header" id="app-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div class="brand-text">
+          <h1>PRISM<span class="brand-accent">_BEST</span></h1>
+          <p class="brand-sub">Physics-informed bearing &amp; rotor health monitoring &middot; ZHT1</p>
+        </div>
+      </div>
+      <div class="view-toggle" id="view-toggle" role="tablist" aria-label="View mode">
+        <button class="vt-btn is-active" data-view="operator" role="tab">Operator</button>
+        <button class="vt-btn" data-view="expert" role="tab">Expert</button>
+        <button class="vt-btn" data-view="monitor" role="tab">Monitor</button>
+      </div>
+    </header>
+
+    <main class="app-main">
+
+      <!-- ===== Upload card ===== -->
+      <section class="card upload-card" id="upload-card">
+        <h2 class="card-title">Diagnose a recording</h2>
+        <p class="card-hint">Upload an OROS <code>.txt</code> recording. Physics is the
+          ground truth; the report is generated from the live engine.</p>
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="file-input" accept=".txt" hidden />
+          <div class="dz-inner">
+            <span class="dz-icon" aria-hidden="true"></span>
+            <span class="dz-label" id="dz-label">Drop a .txt file here or <u>browse</u></span>
+          </div>
+        </div>
+        <div class="upload-row">
+          <label class="field">Shaft RPM
+            <input type="number" id="rpm-input" value="2002" min="1" step="1" />
+          </label>
+          <button class="btn btn-primary" id="diagnose-btn" disabled>Run diagnosis</button>
+          <button class="btn btn-ghost" id="demo-btn">Load sample</button>
+        </div>
+        <p class="upload-status" id="upload-status"></p>
+      </section>
+
+      <!-- ===== Report (hidden until a diagnosis loads) ===== -->
+      <section class="report" id="report" hidden>
+
+        <!-- Operator view -->
+        <div class="view" id="operator-view">
+          <div class="card status-card">
+            <div class="status-badge" id="verdict-badge">--</div>
+            <p class="status-state" id="verdict-state">Awaiting diagnosis</p>
+            <p class="status-action" id="verdict-action"></p>
+          </div>
+          <div class="card metric-card">
+            <div class="health-ring" id="health-ring">
+              <span class="health-value" id="health-value">--</span>
+              <span class="health-label">health</span>
+            </div>
+            <div class="metric-side">
+              <div class="iso-pill" id="iso-pill">ISO --</div>
+              <div class="shaft-meta" id="shaft-meta"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Expert view -->
+        <div class="view" id="expert-view" hidden>
+          <div class="grid-charts">
+            <div class="card chart-card">
+              <h3 class="card-title">Spectrum (FFT)</h3>
+              <div class="chart" id="chart-spectrum"></div>
+            </div>
+            <div class="card chart-card">
+              <h3 class="card-title">Envelope spectrum <span class="muted">+ theoretical fault lines</span></h3>
+              <div class="chart" id="chart-envelope"></div>
+            </div>
+            <div class="card chart-card">
+              <h3 class="card-title">Shaft orbit</h3>
+              <div class="chart" id="chart-orbit"></div>
+            </div>
+          </div>
+          <div class="grid-detail">
+            <div class="card">
+              <h3 class="card-title">Matched fault frequencies</h3>
+              <table class="matched-table">
+                <thead><tr><th>Line</th><th>Theory (Hz)</th><th>Peak (Hz)</th><th>Dev</th></tr></thead>
+                <tbody id="matched-tbody"></tbody>
+              </table>
+            </div>
+            <div class="card">
+              <h3 class="card-title">Findings</h3>
+              <ul class="findings" id="findings-list"></ul>
+              <h3 class="card-title" style="margin-top:1rem">Fault families</h3>
+              <div class="families" id="families-list"></div>
+            </div>
+          </div>
+
+          <!-- Explainability (7b): model vs physics + XAI -->
+          <div class="card explain-card" id="explain-card">
+            <div class="advice-head">
+              <h3 class="card-title">Model vs physics <span class="muted">(XAI)</span></h3>
+              <button class="btn btn-ghost" id="explain-btn">Run model check</button>
+            </div>
+            <div class="explain-content" id="explain-content">
+              <p class="muted">Run the model check to compare the model's verdict against
+              the physics, see whether they AGREE, and reveal which frequencies the model used.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Advice (shown in both views) -->
+        <div class="card advice-card" id="advice-card">
+          <div class="advice-head">
+            <h3 class="card-title">Recommended action</h3>
+            <span class="advice-backend" id="advice-backend"></span>
+          </div>
+          <div class="advice-text" id="advice-text"></div>
+          <div class="advice-citations" id="advice-citations"></div>
+        </div>
+      </section>
+
+      <!-- ===== Monitor view (7c): live + history; independent of an upload ===== -->
+      <section class="monitor" id="monitor-view" hidden>
+        <div class="grid-monitor">
+          <div class="card live-tile" id="live-tile">
+            <div class="live-dot" id="live-dot"></div>
+            <div class="live-meta">
+              <span class="live-label">Live monitor</span>
+              <span class="live-status" id="live-status">Connecting...</span>
+            </div>
+            <div class="live-badge" id="live-badge">--</div>
+          </div>
+          <div class="card chart-card">
+            <h3 class="card-title">Health-index trend</h3>
+            <div class="chart" id="chart-trend"></div>
+          </div>
+        </div>
+        <div class="grid-monitor-2">
+          <div class="card">
+            <h3 class="card-title">Recent diagnoses</h3>
+            <table class="history-table">
+              <thead><tr><th>Time</th><th>Verdict</th><th>Severity</th><th>Health</th><th>Source</th></tr></thead>
+              <tbody id="history-tbody"></tbody>
+            </table>
+          </div>
+          <div class="card">
+            <h3 class="card-title">Live feed</h3>
+            <ul class="live-feed" id="live-feed"></ul>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>Physics is ground truth; the model only confirms. Disagreements are surfaced.</span>
+    </footer>
+
+    <!-- loading overlay -->
+    <div class="loading" id="loading" hidden><div class="spinner"></div><span>Running engine...</span></div>
+  </div>
+
+  <script src="/static/js/charts.js" defer></script>
+  <script src="/static/js/render.js" defer></script>
+  <script src="/static/js/anim.js" defer></script>
+  <script src="/static/js/explain.js" defer></script>
+  <script src="/static/js/monitor.js" defer></script>
+  <script src="/static/js/main.js" defer></script>
+</body>
+</html>

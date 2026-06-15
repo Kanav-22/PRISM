@@ -1,0 +1,113 @@
+# =============================================================================
+# bearings.yaml -- reference catalog of deep-groove ball bearings for the
+# multi-bearing / accounts feature. A logged-in user picks one of these for a
+# new rig setup (or inputs a CUSTOM bearing with explicit Nb/Bd/Pd). The selected
+# geometry overrides config.bearing PER REQUEST only (physics still reads geometry
+# from a config-shaped block -- single source of truth preserved).
+#
+# Fields per entry: part, Nb (rolling elements), Bd (ball diameter, mm),
+# Pd (pitch diameter, mm), theta_deg (contact angle), bore/OD/width (mm, info),
+# verified (true only where we have a confirmed exact value -> estimated=false).
+# Bd/Pd are nominal reference values from common published data unless verified;
+# a user with exact manufacturer data should use the CUSTOM option.
+# =============================================================================
+bearings:
+  - part: "SKF 6203"
+    Nb: 8
+    Bd: 6.747
+    Pd: 28.5
+    theta_deg: 0.0
+    bore: 17
+    OD: 40
+    width: 12
+    verified: true        # confirmed part number (2026-06-14); the ZHT1 default
+
+  - part: "SKF 6204"
+    Nb: 8
+    Bd: 7.938
+    Pd: 33.5
+    theta_deg: 0.0
+    bore: 20
+    OD: 47
+    width: 14
+    verified: false
+
+  - part: "SKF 6205"
+    Nb: 9
+    Bd: 7.940
+    Pd: 39.04
+    theta_deg: 0.0
+    bore: 25
+    OD: 52
+    width: 15
+    verified: false       # CWRU drive-end reference geometry
+
+  - part: "SKF 6206"
+    Nb: 9
+    Bd: 9.525
+    Pd: 46.40
+    theta_deg: 0.0
+    bore: 30
+    OD: 62
+    width: 16
+    verified: false
+
+  - part: "SKF 6207"
+    Nb: 9
+    Bd: 11.112
+    Pd: 53.50
+    theta_deg: 0.0
+    bore: 35
+    OD: 72
+    width: 17
+    verified: false
+
+  - part: "SKF 6208"
+    Nb: 9
+    Bd: 11.906
+    Pd: 60.00
+    theta_deg: 0.0
+    bore: 40
+    OD: 80
+    width: 18
+    verified: false
+
+  - part: "SKF 6001"
+    Nb: 8
+    Bd: 4.7625
+    Pd: 20.00
+    theta_deg: 0.0
+    bore: 12
+    OD: 28
+    width: 8
+    verified: false       # the prior ZHT1 estimate before 6203 was confirmed
+
+  - part: "SKF 6004"
+    Nb: 9
+    Bd: 6.350
+    Pd: 31.00
+    theta_deg: 0.0
+    bore: 20
+    OD: 42
+    width: 12
+    verified: false
+
+  - part: "SKF 6305"
+    Nb: 7
+    Bd: 11.509
+    Pd: 44.60
+    theta_deg: 0.0
+    bore: 25
+    OD: 62
+    width: 17
+    verified: false
+
+  - part: "SKF 6306"
+    Nb: 8
+    Bd: 13.494
+    Pd: 52.00
+    theta_deg: 0.0
+    bore: 30
+    OD: 72
+    width: 19
+    verified: false

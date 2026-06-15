@@ -1,0 +1,72 @@
+{
+  "available": true,
+  "predicted": "inner_race",
+  "confidence": 0.9664149284362793,
+  "probs": {
+    "normal": 0.008300099521875381,
+    "inner_race": 0.9664149284362793,
+    "outer_race": 0.00029929474112577736,
+    "ball_fault": 0.024985704571008682
+  },
+  "physics_family": "normal",
+  "agree": false,
+  "physics_energy": {
+    "outer_race": 0.00029714901408296724,
+    "inner_race": 0.00035201419886531803,
+    "ball_fault": 0.0009569587660378352
+  },
+  "overlay": [
+    {
+      "label": "BPFI x4",
+      "theoretical_hz": 646.259649122807,
+      "peak_hz": 634.4800420168067,
+      "amp": 0.00035201419886531803
+    }
+  ],
+  "model_top_freqs": [
+    [
+      656.25,
+      0.007473587989807129
+    ],
+    [
+      1406.25,
+      0.0005679130554199219
+    ],
+    [
+      1218.75,
+      0.0004622936248779297
+    ],
+    [
+      1593.75,
+      0.0004597902297973633
+    ]
+  ],
+  "counterfactual": {
+    "success": true,
+    "rel_change_pct": 0.09085385654419813,
+    "top_changed_freqs": [
+      [
+        4218.75,
+        16.785831055086273
+      ],
+      [
+        4781.25,
+        15.34681053440787
+      ],
+      [
+        2343.75,
+        14.31758170628691
+      ],
+      [
+        281.25,
+        13.911378537445312
+      ],
+      [
+        93.75,
+        13.911214492075464
+      ]
+    ]
+  },
+  "arch": "transformer",
+  "note": "Model is CWRU-pretrained - INDICATIVE on ZHT1 until Stage-2 transfer. Physics is authoritative; disagreements are surfaced."
+}

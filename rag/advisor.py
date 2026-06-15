@@ -1,0 +1,203 @@
+"""
+advisor.py - turn a LIVE diagnosis into cited, standards-grounded, machine-specific
+advice. Non-gimmicky RAG (V1 post-mortem #3): it is handed the actual numbers the
+physics/model produced (verdict, matched fault frequencies, ISO zone, health index,
+counterfactual), retrieves the most relevant indexed knowledge, and returns advice
+that CITES its sources. It never invents - generation is grounded in retrieved text.
+
+Generation backends (config rag.llm_backend): 'template' (offline/free, default),
+'groq'/'anthropic' (API, needs the key in env rag.api_key_env), 'ollama' (local).
+Retrieval/grounding/citations are identical across backends.
+
+ASCII-only console output.
+"""
+from __future__ import annotations
+
+import os
+
+from config import load_config
+from rag.ingest import get_collection
+
+
+# --- build a retrieval query from the diagnosis -------------------------------
+
+def _diag_get(diag, key, default=None):
+    return diag.get(key, default) if isinstance(diag, dict) else getattr(diag, key, default)
+
+
+def build_query(diag: dict) -> str:
+    parts = []
+    verdict = _diag_get(diag, "verdict")
+    if verdict and verdict != "healthy":
+        parts.append(f"{verdict.replace('_', ' ')} bearing fault diagnosis and corrective action")
+    elif verdict == "healthy":
+        parts.append("healthy bearing acceptable vibration maintenance")
+    for m in (_diag_get(diag, "matched", []) or [])[:4]:
+        lab = m.get("label", "") if isinstance(m, dict) else str(m)
+        parts.append(lab)
+    zone = _diag_get(diag, "iso_zone")
+    if zone:
+        parts.append(f"ISO 20816 vibration severity zone {zone}")
+    if _diag_get(diag, "severity"):
+        parts.append(f"{_diag_get(diag, 'severity')} severity recommended maintenance")
+    return "; ".join(p for p in parts if p) or "bearing vibration diagnosis"
+
+
+def diagnosis_from_physics(d) -> dict:
+    """Adapt a physics.diagnose.Diagnosis (or similar) to the advisor's dict."""
+    matched = [{"label": m.get("label"), "hz": m.get("peak_hz")}
+               for m in sorted(getattr(d, "matches", []) or [],
+                               key=lambda x: -x.get("amp", 0))[:5]]
+    iso = getattr(d, "iso", None)
+    return {
+        "verdict": getattr(d, "verdict", None),
+        "severity": getattr(d, "severity", None),
+        "health_index": getattr(d, "health_index", None),
+        "shaft_rpm": (getattr(d, "shaft", {}) or {}).get("rpm"),
+        "iso_zone": iso.get("zone") if isinstance(iso, dict) else None,
+        "matched": matched,
+    }
+
+
+# --- retrieval ----------------------------------------------------------------
+
+def retrieve(query: str, *, cfg=None, n_results=None) -> list[dict]:
+    cfg = cfg or load_config()
+    n = n_results or int(cfg["rag"]["n_results"])
+    col = get_collection(cfg)
+    res = col.query(query_texts=[query], n_results=n)
+    out = []
+    docs = res.get("documents", [[]])[0]
+    metas = res.get("metadatas", [[]])[0]
+    dists = res.get("distances", [[None]])[0]
+    for doc, meta, dist in zip(docs, metas, dists):
+        out.append({"text": doc, "source": (meta or {}).get("source", "?"),
+                    "distance": dist})
+    return out
+
+
+# --- generation ---------------------------------------------------------------
+
+def _ascii(text: str) -> str:
+    """ASCII-safe for cp1252 consoles; map common chars, drop the rest."""
+    for bad, good in {"–": "-", "—": "-", "’": "'", "“": '"', "”": '"',
+                      "²": "^2", "°": "deg", "×": "x", "±": "+/-", "≈": "~",
+                      "·": "*", "→": "->", "μ": "u", "•": "-"}.items():
+        text = text.replace(bad, good)
+    return text.encode("ascii", "replace").decode("ascii")
+
+
+def _snippet(text: str, n: int = 200) -> str:
+    t = _ascii(" ".join(text.split()))
+    return t if len(t) <= n else t[:n].rsplit(" ", 1)[0] + "..."
+
+
+def _format_numbers(diag: dict) -> str:
+    bits = []
+    v = _diag_get(diag, "verdict")
+    if v:
+        bits.append(f"verdict={v}")
+    if _diag_get(diag, "severity"):
+        bits.append(f"severity={_diag_get(diag, 'severity')}")
+    hi = _diag_get(diag, "health_index")
+    if hi is not None:
+        bits.append(f"health_index={hi:.0f}/100")
+    rpm = _diag_get(diag, "shaft_rpm")
+    if rpm:
+        bits.append(f"shaft={rpm:.0f}rpm")
+    if _diag_get(diag, "iso_zone"):
+        bits.append(f"ISO_zone={_diag_get(diag, 'iso_zone')}")
+    return ", ".join(bits)
+
+
+def _generate_template(diag, retrieved) -> str:
+    lines = ["DIAGNOSIS: " + (_format_numbers(diag) or "n/a")]
+    matched = _diag_get(diag, "matched", []) or []
+    if matched:
+        lines.append("Matched fault frequencies: " + ", ".join(
+            f"{m.get('label')} ~ {m.get('hz'):.1f} Hz" for m in matched[:4]
+            if m.get("hz") is not None))
+    cf = _diag_get(diag, "counterfactual")
+    if cf:
+        lines.append(f"Counterfactual (what would read healthy): {cf}")
+    lines.append("")
+    lines.append("GUIDANCE (grounded in indexed sources):")
+    for r in retrieved:
+        lines.append(f"  - {_snippet(r['text'])}  [{r['source']}]")
+    return "\n".join(lines)
+
+
+def _generate_llm(diag, retrieved, cfg, backend) -> str:
+    """API/local LLM generation grounded in retrieved context. Raises on failure
+    so advise() can fall back to the template."""
+    context = "\n\n".join(f"[{r['source']}] {r['text']}" for r in retrieved)
+    sys_prompt = ("You are a rotating-machinery vibration analyst for the ZHT1 rotor "
+                  "test bench. Give concise, actionable maintenance advice. Use ONLY "
+                  "the provided context; cite sources in square brackets like [file]. "
+                  "Reference the specific diagnosis numbers. ASCII only.")
+    user = (f"Diagnosis numbers: {_format_numbers(diag)}.\n"
+            f"Matched fault frequencies: "
+            f"{[ (m.get('label'), m.get('hz')) for m in (_diag_get(diag,'matched',[]) or []) ]}.\n\n"
+            f"Context:\n{context}\n\nAdvice:")
+    model = cfg["rag"]["llm_model"]
+    key = os.environ.get(cfg["rag"]["api_key_env"], "")
+    if backend == "groq":
+        import groq
+        if not key:
+            raise RuntimeError(f"{cfg['rag']['api_key_env']} not set")
+        client = groq.Groq(api_key=key)
+        r = client.chat.completions.create(model=model, messages=[
+            {"role": "system", "content": sys_prompt},
+            {"role": "user", "content": user}], temperature=0.2, max_tokens=400)
+        return r.choices[0].message.content.strip()
+    if backend == "anthropic":
+        import anthropic
+        if not key:
+            raise RuntimeError(f"{cfg['rag']['api_key_env']} not set")
+        client = anthropic.Anthropic(api_key=key)
+        r = client.messages.create(model=model, max_tokens=400, system=sys_prompt,
+                                    messages=[{"role": "user", "content": user}])
+        return r.content[0].text.strip()
+    if backend == "ollama":
+        import ollama
+        r = ollama.chat(model=model, messages=[
+            {"role": "system", "content": sys_prompt},
+            {"role": "user", "content": user}])
+        return r["message"]["content"].strip()
+    raise ValueError(f"unknown llm backend: {backend}")
+
+
+def advise(diag, *, cfg=None, backend=None, n_results=None) -> dict:
+    """Return grounded advice for a diagnosis. diag is a dict (or a Diagnosis;
+    pass it through diagnosis_from_physics first for best results)."""
+    cfg = cfg or load_config()
+    backend = backend or cfg["rag"]["llm_backend"]
+    query = build_query(diag if isinstance(diag, dict) else diagnosis_from_physics(diag))
+    diagd = diag if isinstance(diag, dict) else diagnosis_from_physics(diag)
+    retrieved = retrieve(query, cfg=cfg, n_results=n_results)
+
+    used = backend
+    if backend == "template":
+        advice = _generate_template(diagd, retrieved)
+    else:
+        try:
+            advice = _generate_llm(diagd, retrieved, cfg, backend)
+        except Exception as e:  # noqa: BLE001 - graceful offline fallback
+            advice = (_generate_template(diagd, retrieved)
+                      + f"\n\n[note: {backend} backend unavailable ({e}); used offline template]")
+            used = "template(fallback)"
+
+    citations = sorted({r["source"] for r in retrieved})
+    return {"advice": _ascii(advice), "citations": citations, "query": query,
+            "retrieved": retrieved, "backend": used}
+
+
+if __name__ == "__main__":
+    demo = {"verdict": "outer_race", "severity": "warning", "health_index": 55,
+            "shaft_rpm": 2002, "iso_zone": "C",
+            "matched": [{"label": "BPFO x1", "hz": 107.3},
+                        {"label": "BPFO x2", "hz": 214.6}]}
+    rep = advise(demo)
+    print(f"[advisor] backend={rep['backend']}  query={rep['query']!r}")
+    print(f"[advisor] citations: {rep['citations']}\n")
+    print(rep["advice"])

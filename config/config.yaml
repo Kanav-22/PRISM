@@ -1,0 +1,345 @@
+# =============================================================================
+# PRISM_BEST - config.yaml  ::  THE SINGLE SOURCE OF TRUTH
+# -----------------------------------------------------------------------------
+# Every rate, geometry value, class, threshold, path, and channel route lives
+# here. No magic numbers in code. Change a value here, not in a module.
+# (Cross-cutting rule #1 - see CLAUDE.md / PROJECT_GUIDE.md section 9.)
+#
+# Units: frequencies/rates in Hz, geometry in mm, angles in degrees, time in s.
+# =============================================================================
+
+project:
+  name: PRISM_BEST
+  rig: ZHT1 rotor test bench
+  scope: bearings + shaft + rotor disc (no gearbox)
+  description: Physics-informed bearing & rotor health-monitoring system
+
+# -----------------------------------------------------------------------------
+# PATHS - all relative to repo root. Run tools from the repo root.
+# -----------------------------------------------------------------------------
+paths:
+  data_dir:           data
+  cwru_dir:           data/cwru            # CWRU 48 kHz drive-end (pretraining)
+  zht1_raw_dir:       data/zht1_raw        # raw OROS .txt, organized per session
+  zht1_processed_dir: data/zht1_processed  # windowed + labelled arrays (.npy)
+  manifest_csv:       data/manifest.csv    # DoE manifest: one row per recording
+  models_dir:         model/saved          # trained weights (filesystem)
+  logs_dir:           logs
+  knowledge_dir:      rag/knowledge        # RAG source documents
+  incoming_dir:       data/zht1_incoming   # live mode: the folder the watcher polls
+
+# -----------------------------------------------------------------------------
+# SOURCE / DAQ - the ZHT1 OROS export (ingestion reads fs FROM THE FILE; these
+# are the expected/nominal settings for new recordings and downstream defaults).
+# -----------------------------------------------------------------------------
+source:
+  # ZHT1 campaign now exports at 51.2 kHz (the mentor's target rate) for ALL cases:
+  # defect-1 + normal, both across the 300-3000 rpm sweep x 3 loads (no/one/two load).
+  # This MATCHES resample.model_fs, so ZHT1 needs no resampling going forward. The
+  # loader still trusts each file's own Sampling_frequency, so any legacy mixed-rate
+  # file (e.g. an older 25600 Hz export) is still handled correctly.
+  source_fs: 51200            # Hz - actual delivered campaign rate (51.2 kS/s; matches model_fs)
+  n_sensor_channels: 4        # acc, vel, dis1, dis2 (the external sync is extra)
+  # Channel layout in the OROS export, in file column order. The trailing
+  # external-sync column is listed so it is explicitly ignored, not routed.
+  channels:
+    - {name: acc,  unit: "m/s^2", index: 0, role: model}    # accelerometer  IN1
+    - {name: vel,  unit: "m/s",   index: 1, role: iso}      # velocity       IN2
+    - {name: dis1, unit: "m",     index: 2, role: orbit}    # eddy probe     IN3
+    - {name: dis2, unit: "m",     index: 3, role: orbit}    # eddy probe     IN4
+    - {name: sync, unit: "V",     index: 4, role: ignore}   # ext. sync      (drop)
+  # Tachometer: none on the OROS (mentor confirmed not needed). Shaft speed is
+  # entered manually or estimated from the 1X spectral peak (see shaft:).
+
+# -----------------------------------------------------------------------------
+# CHANNEL ROUTING (modular - finalize with mentor). Maps channel name -> stage.
+# This duplicates source.channels[].role in an easy-to-read map; routing code
+# should read THIS block. Keep the two consistent.
+# -----------------------------------------------------------------------------
+routing:
+  model:   [acc]          # -> ML model (this is what transfers from CWRU)
+  physics: [dis1, dis2]   # -> shaft orbit / centerline (imbalance, misalignment)
+  iso:     [vel]          # -> ISO 20816 overall vibration level
+  ignore:  [sync]
+
+# -----------------------------------------------------------------------------
+# RESAMPLE - reconcile every source to one model_fs. Config-driven; one value
+# flips the whole pipeline's rate. up/down are derived by gcd at runtime.
+# -----------------------------------------------------------------------------
+resample:
+  model_fs: 51200         # Hz - the rate physics and the model run at
+  method: polyphase       # scipy.signal.resample_poly (anti-aliased, exact ratio)
+  # Reference exact ratios (informational; resample.py computes these via gcd):
+  #   25600 -> 51200 = x2/1     (sample OROS files)
+  #   48000 -> 51200 = x16/15   (CWRU 48 kHz - cleaner, preferred)
+  #   12000 -> 51200 = x64/15   (CWRU 12 kHz - avoid; more artifacts)
+
+# -----------------------------------------------------------------------------
+# WINDOWING - model input. Size by TIME (revolutions), not a fixed sample count.
+# window_size is a BENCHMARK choice (Phase 3) - this is a sane starting default,
+# to be frozen in config once benchmarked. At 51200 Hz / 2000 rpm one shaft rev
+# = ~1536 samples; 16384 samples ~= 10.7 revolutions (>= several revs, rule 4.5).
+# -----------------------------------------------------------------------------
+windowing:
+  window_size: 16384      # samples (BENCHMARK - placeholder until Phase 3)
+  stride: 8192            # samples (50% overlap)
+  normalize: per_window   # per-window normalization (zero-mean / unit-std)
+  min_revolutions: 5      # guard: a window must span at least this many shaft revs
+
+# -----------------------------------------------------------------------------
+# SHAFT SPEED - manual entry OR auto-estimate from the 1X peak. Engine supports
+# both (open item: confirm default strategy with mentor).
+# -----------------------------------------------------------------------------
+shaft:
+  rpm: 2002               # default/manual RPM for the current sample recording
+  speed_strategy: manual  # manual | auto_1x  (auto estimates fr from 1X peak)
+  # Bug 3.7 fix: the old band [20, 60] missed every speed below 1200 rpm.
+  # [4, 55] covers the whole 300-3000 rpm campaign (5-50 Hz) with margin.
+  fr_search_band_hz: [4.0, 55.0]   # where to look for 1X when auto-estimating
+  fr_relative_window_pct: 20.0     # when an rpm IS provided, the 1X estimate
+                                   # searches rpm/60 +/- this % instead of the
+                                   # global band (robust at any speed)
+
+# -----------------------------------------------------------------------------
+# BEARING GEOMETRY -- CONFIRMED by physical measurement (2026-06-12)
+# Used by physics/fault_frequencies.py (Phase 1) as the SINGLE geometry source.
+# -----------------------------------------------------------------------------
+bearing:
+  estimated: false
+  # SKF 6203 deep-groove ball bearing (confirmed part number 2026-06-14).
+  # Bore 17 mm, OD 40 mm, width 12 mm.
+  # Pd = (bore + OD) / 2 = (17 + 40) / 2 = 28.5 mm.
+  part_number: "SKF 6203"
+  serial: "unknown"
+  source: "confirmed part number SKF 6203 (2026-06-14); Pd=(17+40)/2=28.5 mm; Bd=6.747 mm; Nb=8"
+  Nb: 8                       # number of rolling elements (balls)
+  Bd: 6.747                   # ball diameter (mm)
+  Pd: 28.5                    # pitch diameter (mm) = (bore + OD) / 2
+  theta_deg: 0.0              # contact angle (degrees)
+
+# -----------------------------------------------------------------------------
+# CLASSES - health states (the labels physics assigns, the model reproduces).
+# -----------------------------------------------------------------------------
+classes:
+  names: [normal, inner_race, outer_race, ball_fault]
+  display: ["Normal", "Inner Race", "Outer Race", "Ball Fault"]
+  num_classes: 4
+  # ZHT1 lab campaign -> model class mapping (Task 1 approved). The lab has
+  # healthy + ONE defective bearing (outer race / BPFO) only; CWRU keeps the
+  # full 4-class taxonomy for pretraining. The defective mapping is PROVISIONAL
+  # until bearing geometry is confirmed and physics signs off per
+  # docs/labelling_procedure.md.
+  zht1_label_map:
+    healthy: normal
+    defective_bpfo: outer_race
+
+# -----------------------------------------------------------------------------
+# PHYSICS - matching parameters (consumed in Phase 1; defined here so they are
+# config-driven from day one). No magic numbers in spectrum.py / diagnose.py.
+# -----------------------------------------------------------------------------
+physics:
+  harmonics: 5                # search fault tones x1..x5
+  sidebands: 2                # +/- N sideband orders (BPFI +/- fr, BSF/BDF +/- FTF)
+  match_tolerance_pct: 2.0    # a peak matches a theoretical line within +/- this %
+  # SKF 6203 orders are all near-integer (BSF 1.994x, BPFO 3.053x, BDF 3.988x,
+  # BPFI 4.947x), so the rig's integer shaft-harmonic comb (misalignment/looseness)
+  # falls inside the match tolerance and fakes bearing faults on healthy readings.
+  # BSF/BDF are only ~0.31% from 2X/4X -- tighter than SKF 6001 was.
+  # With precedence ON, a peak closer to an exact integer multiple of the measured
+  # shaft speed than to the bearing line is claimed by the shaft comb and does NOT
+  # match the bearing order. (Confirmed 2026-06-13: healthy 1500rpm peak at 3.005x
+  # rejected; defective true BPFO at 3.083x kept.)
+  shaft_comb_precedence: true
+  # Modulation-depth gate: a bearing family only confirms when its strongest
+  # matched envelope peak is at least this % of the mean envelope level in the
+  # demodulation band. Genuine zht1_2026 impacts measured 20-54%; noise ripples
+  # inside quiet kurtogram bands faked combs at 8.5-9.1% (2026-06-13 probes).
+  envelope_min_mod_depth_pct: 15.0
+  peak_min_prominence: 3.0    # peak prominence (std above local noise floor)
+  envelope: true              # compute Hilbert envelope spectrum for bearing tones
+  envelope_band_hz: [1000.0, 10000.0]  # band-pass before envelope demodulation
+  # Advanced demodulation-band analysis (pre-ML signal processing). When
+  # advanced.enabled, diagnose also runs kurtogram + cepstrum + spectral kurtosis
+  # and stores their summaries in the Diagnosis object.
+  advanced:
+    enabled: true             # run kurtogram / cepstrum / SK inside diagnose
+    use_kurtogram_band: true  # envelope demodulation uses the kurtogram optimal
+                              # band instead of envelope_band_hz. VALIDATED
+                              # 2026-06-13 on the zht1_2026 campaign: the rig's
+                              # impact resonance sits at ~10.7-21 kHz at speed
+                              # (above the fixed 1-10 kHz band); kurtogram band
+                              # recovered 4/6 probed high-speed BPFO misses and
+                              # cleared the 600 rpm BPFI false positive, with no
+                              # new healthy false positives (.tmp_qa probes).
+  kurtogram:                  # fast kurtogram (Antoni 2007, 1/3-binary band tree)
+    max_level: 7              # depth; finest bandwidth = (fs/2) / 2^max_level
+    min_band_samples: 64      # stop subdividing when a band has fewer samples
+    edge_trim_frac: 0.02      # trim this fraction off each band-envelope end
+                              # (kills the record-boundary "click" that would
+                              # otherwise fake impulsiveness in narrow bands)
+  cepstrum:                   # real/power cepstrum + rahmonic detection
+    min_quefrency_s: 0.002    # ignore below (structural / transfer-path region)
+    max_quefrency_s: 0.25     # search up to this (covers periodicities >= 4 Hz)
+    n_rahmonics: 5            # check rahmonic orders 2..N when confirming a series
+    peak_min_prominence: 6.0  # x median(|cepstrum|); stricter than the spectrum
+                              # default because the quefrency axis has ~10^4 bins
+                              # of near-Gaussian noise (3x median admits dozens
+                              # of false peaks -> coincidental "rahmonics")
+  spectral_kurtosis:          # SK(f) impulsiveness map (STFT estimator, Antoni)
+    nperseg: 256              # STFT segment length (resolution = fs / nperseg)
+    noverlap_frac: 0.5        # STFT overlap fraction
+    threshold: 1.0            # SK above this -> impulsive band (Gaussian noise ~ 0)
+  # Orbit/centerline heuristics (dis1/dis2). Provisional Phase-1 thresholds,
+  # to be tuned with real fault data. (Single source of truth - no magic numbers.)
+  orbit:
+    misalignment_2x_1x_ratio: 0.5   # 2X/1X above this -> misalignment likely
+    imbalance_1x_dominance: 0.7     # 1X / (1X + 2X) above this -> imbalance likely
+    ellipticity_flat: 0.4           # orbit pp_ratio (min/max) below this -> strongly elliptical
+
+# -----------------------------------------------------------------------------
+# ISO 20816 - velocity severity zones (mm/s RMS). vel channel -> A/B/C/D zone.
+# Boundaries are class-of-machine dependent; these are starting values to be
+# confirmed against the standard / machine class in Phase 5.
+# -----------------------------------------------------------------------------
+iso_20816:
+  unit: "mm/s RMS"
+  zone_boundaries: {A_B: 2.8, B_C: 7.1, C_D: 18.0}  # A<=2.8<B<=7.1<C<=18.0<D
+  band_hz: [10.0, 1000.0]   # ISO 20816 velocity is band-limited; broadband if fs not given
+
+# -----------------------------------------------------------------------------
+# THRESHOLDS - severity / health-index / model-confidence / consensus.
+# (Intelligence-layer logic carried from V1 in Phase 6.)
+# -----------------------------------------------------------------------------
+thresholds:
+  health_index:               # 0 (failed) .. 100 (healthy)
+    healthy_min: 80
+    watch_min: 60
+    warning_min: 40
+    # below warning_min -> critical
+  model_confidence: 0.70      # below this, defer to physics / flag uncertain
+  consensus_windows: 5        # majority vote over N consecutive windows
+  consensus_threshold: 0.60
+  # Severity-classifier confidence levels (Phase 6 intelligence layer; carried from V1).
+  severity_confidence: {uncertain: 0.70, low: 0.80, medium: 0.90, high: 0.95}
+
+# -----------------------------------------------------------------------------
+# CWRU reference data (pretraining only). Drive-end accelerometer, 48 kHz.
+# -----------------------------------------------------------------------------
+cwru:
+  fs: 48000                   # use the 48 kHz drive-end set (closest to 51.2 kHz)
+  channel: DE                 # drive-end accelerometer (variable key *_DE_time)
+  rpm_default: 1797           # nominal (load 0); actual RPM read from each file's *RPM key
+  # Drive-end bearing geometry: SKF 6205-2RS JEM (KNOWN, not estimated). Used by
+  # xai/physics_agreement to compute CWRU theoretical fault lines via the single
+  # source (physics/fault_frequencies). Reproduces CWRU's published multipliers
+  # (BPFI=5.415x, BPFO=3.585x, FTF=0.398x, BSF=2.357x).
+  bearing: {Nb: 9, Bd: 7.94, Pd: 39.04, theta_deg: 0.0}
+  # Map CWRU filename prefixes -> PRISM class names.
+  class_map:
+    Normal:     normal
+    IR:         inner_race
+    OR:         outer_race
+    B:          ball_fault
+
+# -----------------------------------------------------------------------------
+# MODEL - almost entirely a Phase 3 benchmark decision. NOTHING here is assumed;
+# values get frozen only after the cross-condition benchmark picks the winner.
+# -----------------------------------------------------------------------------
+model:
+  # FROZEN 2026-06-13: transformer. Evidence: CWRU 3-arch benchmark winner
+  # (0.945 vs cnn1d 0.943 / tcn 0.939 mean macro-F1, leave-one-load-out) +
+  # ZHT1 Stage-2 leave-one-speed-out mean macro-F1 0.992 (min 0.953, 10
+  # holdouts, scripts/transfer_logo_eval.py) on the physics-labelled campaign.
+  architecture: transformer
+  candidates: [cnn1d, tcn, transformer]   # architectures the benchmark compares
+  input: raw_waveform         # input representation (benchmark may add spectrogram later)
+  heads: [class, health_index, anomaly]   # 3 outputs (see model/heads.py)
+  validation: cross_condition # leave-one-speed-out / leave-one-load-out (NEVER random)
+  seed: 42
+  # Cross-condition factor to hold out per dataset (the V2 anti-leakage rule).
+  cross_condition:
+    cwru_group: load          # CWRU motor load (0-3 HP) -> leave-one-load-out
+    zht1_group: speed         # ZHT1 -> leave-one-speed-out (or 'load')
+  # Loss weights for the 3 heads (class is primary).
+  loss_weights: {class: 1.0, anomaly: 0.3, health: 0.1}
+  # Training (stage 1: pretrain on CWRU).
+  train:
+    epochs: 30
+    batch_size: 64
+    lr: 1.0e-3
+    weight_decay: 1.0e-4
+    device: auto              # auto | cpu | cuda
+    early_stop_patience: 7
+    num_workers: 0            # Windows-safe default
+  # Transfer (stage 2: fine-tune on physics-labelled ZHT1).
+  transfer:
+    lr: 1.0e-4               # 10x smaller than pretrain
+    epochs: 30
+    freeze_encoder_layers: 0  # 0 = train all; raise to freeze early feature layers
+    pretrained: model/saved/pretrain_best.pt
+  # Served checkpoint (model/serving.py): the live system (api/service,
+  # /api/explain, /health) prefers the Stage-2 ZHT1-transferred model and
+  # falls back to transfer.pretrained (Stage-1 CWRU) if no transfer exists.
+  serve_checkpoint: model/saved/transfer_best.pt
+
+# -----------------------------------------------------------------------------
+# STORAGE - persistence behind a thin interface (storage/store.py).
+# Switch backend by changing 'backend' only (SQLite local -> Postgres hosted).
+# -----------------------------------------------------------------------------
+storage:
+  backend: sqlite             # sqlite | postgres
+  sqlite_path: data/prism.db  # one file, zero-config, offline
+  postgres_url: ""            # set for hosted (Phase 7); e.g. Supabase / Render PG
+
+# -----------------------------------------------------------------------------
+# RAG - local vector store (Phase 5). Listed for completeness/single-source.
+# -----------------------------------------------------------------------------
+# -----------------------------------------------------------------------------
+# INTELLIGENCE (Phase 6) - consensus / progression / severity over a stream.
+# -----------------------------------------------------------------------------
+intelligence:
+  progression_history: 20       # how many predictions the trend tracker keeps
+
+# -----------------------------------------------------------------------------
+# API (Phase 6) - FastAPI service + live watcher.
+# -----------------------------------------------------------------------------
+api:
+  host: "127.0.0.1"
+  port: 8000
+  watch_interval_seconds: 5     # folder-watcher poll interval (live mode)
+  watcher_in_server: true       # Bug 3.2 fix: run the watcher as a background thread
+                                # inside the API process (lifespan) so live diagnoses
+                                # can broadcast to /ws. false = standalone process only.
+  serve_console_at_root: true   # (legacy flag) Phase E React-console cutover. Superseded
+                                # by serve_website_at_root below; only consulted when the
+                                # website cutover is OFF.
+  serve_website_at_root: true   # frontend re-platform cutover (W5, 2026-06-14): the
+                                # zero-build static site in website/ is THE product at /
+                                # (and /app). The React console (app/console/dist) is
+                                # ARCHIVED -- no longer served (source kept on disk).
+                                # /landing (legacy marketing) unaffected. Set false to
+                                # serve the React console at / and /console again.
+
+# -----------------------------------------------------------------------------
+# XAI (Phase 4) - attribution + physics-agreement parameters.
+# -----------------------------------------------------------------------------
+xai:
+  occlusion_bands: 64           # frequency bands for occlusion attribution
+  occlusion_fmax_hz: 12000      # upper frequency for attribution sweep
+  agreement_min_energy: 0.05    # min matched envelope-harmonic energy to call a fault family 'present'
+  counterfactual_steps: 300     # max optimization steps for counterfactual
+  counterfactual_l1: 0.01       # sparsity weight on the counterfactual change
+
+rag:
+  chroma_path: rag/chroma_db
+  collection: prism_knowledge
+  embed_model: all-MiniLM-L6-v2   # ChromaDB's built-in default embedding = this model
+  n_results: 4
+  chunk_chars: 800                # target characters per knowledge chunk
+  chunk_overlap: 150              # overlap between consecutive chunks
+  # Advisor text generation. Retrieval/grounding/citations are identical for all
+  # backends; only the wording differs. 'template' is offline/free and the default.
+  llm_backend: groq               # template | groq | anthropic | ollama
+                                  # (no GROQ_API_KEY yet -> advisor auto-falls back to template)
+  llm_model: llama-3.3-70b-versatile     # used when llm_backend is an API/local LLM
+  api_key_env: GROQ_API_KEY       # env var holding the API key (when backend != template)

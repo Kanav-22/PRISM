@@ -1,0 +1,55 @@
+/* tokens.css - PRISM_BEST design system (clean light "clinical" theme).
+   The single source of visual truth: app.css and the JS modules use ONLY these
+   variables for color/spacing/type, so the look stays cohesive. */
+:root {
+  /* surfaces & ink */
+  --bg:        #f4f7fb;   /* page background (cool clinical white-blue) */
+  --surface:   #ffffff;   /* cards */
+  --surface-2: #eef3f9;   /* subtle panels */
+  --ink:       #0f1b2d;   /* primary text (deep navy, not pure black) */
+  --muted:     #5b6b80;   /* secondary text */
+  --line:      #dde6f1;   /* hairline borders */
+
+  /* brand / accent */
+  --accent:      #0e7c86;   /* clinical teal */
+  --accent-ink:  #0a5b63;
+  --accent-soft: #e0f2f3;
+
+  /* status (severity) */
+  --ok:    #1f9d57;  --ok-soft:   #e4f6ec;
+  --watch: #c08a00;  --watch-soft:#fbf1d6;
+  --warn:  #d4781b;  --warn-soft: #fbeada;
+  --crit:  #d23b3b;  --crit-soft: #fbe3e3;
+
+  /* typography */
+  --font:  "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono:  "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+  --fs-xs: 0.75rem; --fs-sm: 0.875rem; --fs-md: 1rem;
+  --fs-lg: 1.25rem; --fs-xl: 1.75rem; --fs-2xl: 2.5rem; --fs-3xl: 3.25rem;
+
+  /* spacing scale */
+  --s1: 0.25rem; --s2: 0.5rem; --s3: 0.75rem; --s4: 1rem;
+  --s5: 1.5rem;  --s6: 2rem;   --s7: 3rem;
+
+  /* radii, shadows, motion */
+  --r-sm: 8px; --r-md: 14px; --r-lg: 20px; --r-pill: 999px;
+  --shadow-sm: 0 1px 2px rgba(15,27,45,.06), 0 1px 3px rgba(15,27,45,.05);
+  --shadow-md: 0 4px 16px rgba(15,27,45,.08), 0 2px 6px rgba(15,27,45,.05);
+  --shadow-lg: 0 12px 36px rgba(15,27,45,.12);
+  --ease: cubic-bezier(.22,.61,.36,1);
+  --dur: 420ms;
+  --maxw: 1180px;
+}
+
+/* status helper classes (severity color -> token) */
+.sev-healthy, .sev-NORMAL     { --sev: var(--ok);    --sev-soft: var(--ok-soft); }
+.sev-watch,   .sev-MONITORING { --sev: var(--watch); --sev-soft: var(--watch-soft); }
+.sev-warning, .sev-WARNING    { --sev: var(--warn);  --sev-soft: var(--warn-soft); }
+.sev-critical,.sev-CRITICAL   { --sev: var(--crit);  --sev-soft: var(--crit-soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur: 0ms; }
+}
+
+/* the [hidden] attribute must always win over component display rules */
+[hidden] { display: none !important; }

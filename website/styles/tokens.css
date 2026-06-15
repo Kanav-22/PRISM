@@ -1,0 +1,125 @@
+/* ============================================================================
+   PRISM // showcase site -- DESIGN TOKENS  (phosphor-instrument identity)
+   ----------------------------------------------------------------------------
+   A deliberate, single-accent engineering-instrument look. Two meaningful data
+   colours: PHOSPHOR-GREEN is what the machine measures; AMBER is what PRISM (the
+   system / UI) says. Severity + per-fault-family colours are semantic. Sharp
+   corners, hairline rules, monospace readouts. This is NOT the dark control-room
+   landing page and NOT the React console -- it is its own instrument.
+   ========================================================================== */
+
+:root {
+  /* ---- type ------------------------------------------------------------- */
+  --font-display: "Archivo", "Inter", system-ui, sans-serif;
+  --font-body:    "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono:    "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+
+  /* fluid type scale (clamp: min, vw, max) */
+  --fs-2xs: 0.6875rem;        /* 11px readout labels */
+  --fs-xs:  0.75rem;          /* 12px */
+  --fs-sm:  0.8125rem;        /* 13px */
+  --fs-md:  0.9375rem;        /* 15px body */
+  --fs-lg:  1.0625rem;
+  --fs-xl:  clamp(1.25rem, 1.0rem + 1.1vw, 1.6rem);
+  --fs-2xl: clamp(1.75rem, 1.2rem + 2.4vw, 2.6rem);
+  --fs-3xl: clamp(2.4rem, 1.2rem + 5.2vw, 5rem);
+  --fs-4xl: clamp(3rem, 0.6rem + 9vw, 8.5rem);
+
+  --lh-tight: 1.02;
+  --lh-snug:  1.18;
+  --lh-body:  1.62;
+  --tracking-cap: 0.18em;     /* mono eyebrow tracking */
+
+  /* ---- spacing (4/8 rhythm) -------------------------------------------- */
+  --s1: 0.25rem; --s2: 0.5rem;  --s3: 0.75rem; --s4: 1rem;
+  --s5: 1.5rem;  --s6: 2rem;    --s7: 3rem;    --s8: 4rem;
+  --s9: 6rem;    --s10: 8rem;
+  --maxw: 1320px;
+  --gutter: clamp(1.25rem, 4vw, 4rem);
+
+  /* ---- palette: phosphor instrument (dark only) ------------------------ */
+  --bg:        #04070a;       /* near-black, faint cool-green */
+  --bg-2:      #06090d;
+  --grid-bg:   #050809;
+  --panel:     #090f13;       /* instrument panel face */
+  --panel-2:   #0b1318;
+  --panel-3:   #0e171d;
+  --ink:       #e6efe9;       /* slightly green-white */
+  --ink-dim:   #9fb2aa;
+  --muted:     #647570;
+  --faint:     #3a4744;
+
+  --line:      rgba(120, 200, 165, 0.10);
+  --line-2:    rgba(120, 200, 165, 0.20);
+  --line-3:    rgba(120, 200, 165, 0.34);
+  --grid:      rgba(120, 200, 165, 0.045);
+  --grid-major: rgba(120, 200, 165, 0.08);
+  --grid-size: 30px;
+  --grid-major-size: 150px;
+
+  /* signal = amber (PRISM / system / UI accent) */
+  --signal:      #ffb454;
+  --signal-2:    #ffc879;
+  --signal-dim:  #c98a3e;
+  --signal-soft: rgba(255, 180, 84, 0.12);
+  --signal-glow: rgba(255, 180, 84, 0.40);
+
+  /* trace = phosphor green (measured data) */
+  --trace:       #5ef2a6;
+  --trace-2:     #8df7c2;
+  --trace-dim:   #2fae74;
+  --trace-soft:  rgba(94, 242, 166, 0.12);
+  --trace-glow:  rgba(94, 242, 166, 0.45);
+
+  /* ion = cool cyan (model / secondary, used sparingly) */
+  --ion:         #6fd9ff;
+  --ion-soft:    rgba(111, 217, 255, 0.12);
+
+  /* ---- severity (semantic) --------------------------------------------- */
+  --ok:    #5ef2a6;  --ok-soft:    rgba(94, 242, 166, 0.14);
+  --watch: #ffd166;  --watch-soft: rgba(255, 209, 102, 0.14);
+  --warn:  #ff9f45;  --warn-soft:  rgba(255, 159, 69, 0.14);
+  --crit:  #ff5d6c;  --crit-soft:  rgba(255, 93, 108, 0.14);
+
+  /* ---- per-fault-family colours (fault lines on spectra) --------------- */
+  --shaft: #ffb454;
+  --ftf:   #6fd9ff;
+  --bpfo:  #ff9f45;
+  --bpfi:  #ff5d6c;
+  --bsf:   #c08cff;
+
+  /* ---- radii (sharp -- this is an instrument) -------------------------- */
+  --r-xs: 2px; --r-sm: 3px; --r-md: 5px; --r-lg: 8px; --r-pill: 999px;
+
+  /* ---- elevation ------------------------------------------------------- */
+  --shadow-sm: 0 1px 0 rgba(0,0,0,.4);
+  --shadow-md: 0 8px 30px rgba(0,0,0,.55);
+  --shadow-lg: 0 24px 70px rgba(0,0,0,.65);
+  --shadow-panel: 0 1px 0 rgba(255,255,255,.03) inset,
+                  0 18px 50px rgba(0,0,0,.5);
+  --ring-signal: 0 0 0 1px var(--signal), 0 0 22px var(--signal-glow);
+  --ring-trace:  0 0 0 1px var(--trace),  0 0 22px var(--trace-glow);
+
+  /* ---- motion ---------------------------------------------------------- */
+  --ease:      cubic-bezier(.22, .61, .36, 1);
+  --ease-out:  cubic-bezier(.16, 1, .3, 1);
+  --ease-in:   cubic-bezier(.55, 0, 1, .45);
+  --spring:    cubic-bezier(.34, 1.56, .64, 1);
+  --dur-1: 140ms; --dur-2: 240ms; --dur-3: 420ms; --dur-4: 720ms;
+
+  /* ---- z-index scale --------------------------------------------------- */
+  --z-grid: 0; --z-base: 1; --z-panel: 10; --z-panel-drag: 40;
+  --z-nav: 100; --z-overlay: 200; --z-toast: 1000;
+
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-1: 0ms; --dur-2: 0ms; --dur-3: 0ms; --dur-4: 0ms; }
+}
+
+/* severity helper: maps a state class -> --sev / --sev-soft */
+.is-normal   { --sev: var(--ok);    --sev-soft: var(--ok-soft); }
+.is-watch    { --sev: var(--watch); --sev-soft: var(--watch-soft); }
+.is-warning  { --sev: var(--warn);  --sev-soft: var(--warn-soft); }
+.is-critical { --sev: var(--crit);  --sev-soft: var(--crit-soft); }
