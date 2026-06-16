@@ -29,6 +29,23 @@ paths:
   incoming_dir:       data/zht1_incoming   # live mode: the folder the watcher polls
 
 # -----------------------------------------------------------------------------
+# INPUT SOURCES - the watcher consumes ONE source at a time (hard switch).
+# The diagnosis pipeline is source-agnostic: it only ever sees an OROS .txt in a
+# watched folder, so the frontend can flip between the real rig (NVGate) and the
+# digital twin at runtime without touching anything downstream.
+#   active      = the startup default; the live choice is mirrored to
+#                 data/active_source.txt (survives a restart) and switched via
+#                 POST /api/source. Set/flip from the Dashboard toggle.
+#   <name>.dir  = the folder that source writes OROS .txt into. nvgate.dir is the
+#                 same folder the NVGate bridge copies into (paths.incoming_dir),
+#                 so existing single-source setups behave exactly as before.
+# -----------------------------------------------------------------------------
+sources:
+  active: nvgate
+  nvgate: {dir: data/zht1_incoming}    # real rig: NVGate export / bridge drop
+  twin:   {dir: data/twin_incoming}    # digital twin: OROS .txt emitted by the twin device
+
+# -----------------------------------------------------------------------------
 # SOURCE / DAQ - the ZHT1 OROS export (ingestion reads fs FROM THE FILE; these
 # are the expected/nominal settings for new recordings and downstream defaults).
 # -----------------------------------------------------------------------------
@@ -301,6 +318,59 @@ intelligence:
   progression_history: 20       # how many predictions the trend tracker keeps
 
 # -----------------------------------------------------------------------------
+# FUSION - reliability-gated mixture of THREE co-equal experts (physics, model,
+# DSP). A learned condition-aware gate weights the experts by their self-reported
+# reliability under the current operating condition; the fused verdict is the
+# product headline. GOVERNANCE NOTE: physics is no longer an automatic veto - it
+# is one weighted expert of three (decided 2026-06-17). Disagreement is still
+# SURFACED, never hidden (fusion.dissent). No magic numbers in code.
+# -----------------------------------------------------------------------------
+fusion:
+  enabled: true
+  # The shared class space every expert scores over (reuses classes.names order;
+  # the model's logits are emitted in exactly this order). cage/FTF stays a
+  # surfaced physics finding, not a fused class.
+  classes: [normal, inner_race, outer_race, ball_fault]
+  experts: [physics, model, dsp]
+  # Gate that turns reliability features -> 3 expert weights.
+  #   analytic = deterministic, explainable cold-start (no training, always works)
+  #   learned  = trained GateNet checkpoint; falls back to analytic if absent
+  gate: analytic               # analytic | learned
+  gate_checkpoint: model/saved/gate_best.pt
+  # Reliability descriptors fed to the gate (order is the gate input vector).
+  reliability_features:
+    [speed_norm, shaft_conf, model_anomaly, model_entropy, sk_peak_norm, iso_zone_norm]
+  # Analytic cold-start: each expert's base trust, scaled by its reliability.
+  # Used directly when gate=analytic, and as the GateNet init target.
+  analytic:
+    base_weights: {physics: 0.40, model: 0.35, dsp: 0.25}
+    # how strongly each reliability signal pulls its expert's weight up/down
+    physics_reliability: shaft_conf       # well-resolved 1X -> trust physics
+    model_reliability:   model_confidence # low anomaly + low entropy -> trust model
+    dsp_reliability:     sk_peak_norm      # strong impulsiveness -> trust DSP
+    reliability_gain: 0.5                  # max +/- fraction a signal shifts a weight
+  # GateNet (learned) architecture - tiny on purpose (limited fault data).
+  gatenet:
+    hidden: 8
+    dropout: 0.1
+    epochs: 200
+    lr: 1.0e-3
+    weight_decay: 1.0e-3
+    seed: 42
+  # Per-expert scoring gains (turn raw evidence into per-class score vectors).
+  physics_expert:
+    normal_prior: 1.0          # baseline 'normal' evidence before fault penalties
+    confirmed_gain: 1.0        # weight on a CONFIRMED family's modulation depth
+    unconfirmed_gain: 0.25     # weight on a matched-but-unconfirmed family
+  dsp_expert:
+    comb_harmonics: 5          # envelope fault-line comb depth scored per family
+    sk_impulsive_gain: 1.0     # impulsiveness (SK peak) boosts bearing-fault score
+    rahmonic_gain: 0.5         # cepstral rahmonic period matching a family boosts it
+    normal_crest_ref: 1.5      # crest factor of a clean sinusoid ~ sqrt(2); below
+                               # this + low kurtosis -> strong 'normal' evidence
+    normal_kurtosis_ref: 1.0   # excess kurtosis below this -> non-impulsive (healthy)
+
+# -----------------------------------------------------------------------------
 # API (Phase 6) - FastAPI service + live watcher.
 # -----------------------------------------------------------------------------
 api:
@@ -329,6 +399,22 @@ xai:
   agreement_min_energy: 0.05    # min matched envelope-harmonic energy to call a fault family 'present'
   counterfactual_steps: 300     # max optimization steps for counterfactual
   counterfactual_l1: 0.01       # sparsity weight on the counterfactual change
+
+# -----------------------------------------------------------------------------
+# DAQ BRIDGE - NVGate-to-PRISM file-drop integration.
+# deploy/nvgate_bridge.py reads these when no CLI flags are supplied.
+# Leave nvgate_export_dir empty ("") to disable the bridge; set it to the folder
+# NVGate is configured to auto-export recordings into.
+# -----------------------------------------------------------------------------
+daq:
+  # Folder NVGate exports .txt recordings to. Empty = bridge not configured.
+  nvgate_export_dir: ""
+  # If NVGate's filename template does NOT include the rpm (see runbook), the
+  # bridge uses this value to stamp _NNNNrpm_ into the filename before moving
+  # the file to incoming_dir. Set to 0 to require rpm in every filename instead.
+  default_rpm: 1500
+  # Seconds to wait for a new file to finish writing before moving it.
+  file_stable_wait_s: 2.0
 
 rag:
   chroma_path: rag/chroma_db

@@ -60,6 +60,9 @@
     diagnoses: function (limit)     { return jget("/diagnoses?limit=" + (limit || 20)); },
     latest:    function ()          { return jget("/diagnoses/latest"); },
     report:    function (id)        { return jget("/diagnoses/" + id + "/report"); },
+    // live input source (NVGate rig vs digital twin) -- hard switch
+    getSource: function ()          { return jget("/api/source"); },
+    setSource: function (name)      { return jbody("POST", "/api/source", { source: name }); },
     diagnose:  function (file, rpm) { return jpostFile("/api/diagnose", file, rpm); },
     explain:   function (file, rpm) { return jpostFile("/api/explain", file, rpm); },
     // RAG advisor chatbot (grounded, cited); optional context = current reading

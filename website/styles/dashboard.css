@@ -14,6 +14,52 @@
 .led--open .led__dot { background: var(--trace); box-shadow: 0 0 10px var(--trace); }
 .led--closed .led__dot { background: var(--crit); box-shadow: 0 0 10px var(--crit); }
 
+/* head tools (source switch + LED) */
+.dash-head__tools { display: flex; align-items: center; gap: var(--s4); flex-wrap: wrap; }
+
+/* input-source switch: NVGate rig vs digital twin (hard switch) */
+.source-switch { display: inline-flex; align-items: center; gap: 0.6em; }
+.source-switch__label { font-size: var(--fs-2xs); letter-spacing: 0.12em; color: var(--muted); }
+.source-switch__seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 999px;
+  padding: 2px; background: var(--panel-2, #161e22); }
+.source-switch__opt { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--ink-dim); background: transparent; border: 0;
+  padding: 0.34em 0.85em; border-radius: 999px; cursor: pointer; transition: color .15s, background .15s; }
+.source-switch__opt:hover:not(.is-on):not([disabled]) { color: var(--ink); }
+.source-switch__opt.is-on { color: var(--bg-0, #04070a); background: var(--trace);
+  box-shadow: 0 0 10px var(--ok-soft); }
+.source-switch__opt[disabled] { opacity: 0.55; cursor: progress; }
+/* larger variant for the dedicated Twin page control */
+.source-switch--lg .source-switch__opt { font-size: var(--fs-xs); padding: 0.5em 1.1em; }
+
+/* ===========================================================================
+   TWIN page -- the dedicated digital-twin / input-source control + feed.
+   ========================================================================= */
+.twin-lede { max-width: 70ch; margin: 0 0 var(--s5); color: var(--ink-dim); }
+.twin { display: grid; gap: var(--s4);
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas: "control about" "feed feed"; }
+.twin__control { grid-area: control; }
+.twin__about { grid-area: about; }
+.twin__feed { grid-area: feed; min-height: 240px; }
+.twin__active { margin-top: var(--s4); font-size: var(--fs-sm); color: var(--ink); }
+.twin__active b { color: var(--trace); font-weight: 600; }
+.twin__hint { margin-top: var(--s3); font-size: var(--fs-2xs); color: var(--muted);
+  letter-spacing: 0.03em; overflow-wrap: anywhere; }
+.twin__src { padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
+.twin__src:last-child { border-bottom: 0; }
+.twin__src.is-active { position: relative; }
+.twin__src.is-active .twin__src-name { color: var(--trace); }
+.twin__src-name { font-size: var(--fs-md); font-weight: 600; color: var(--ink); }
+.twin__src.is-active .twin__src-name::after { content: " // ACTIVE";
+  font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: 0.08em;
+  color: var(--trace); }
+.twin__src-desc { margin-top: 0.3rem; font-size: var(--fs-2xs); color: var(--muted);
+  line-height: var(--lh-body); overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .twin { grid-template-columns: 1fr; grid-template-areas: "control" "about" "feed"; }
+}
+
 /* layout grid */
 .dash { display: grid; gap: var(--s4);
   grid-template-columns: 2fr 1fr;

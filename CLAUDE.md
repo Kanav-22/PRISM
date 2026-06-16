@@ -5,8 +5,18 @@ anything. The authoritative spec is [`docs/PROJECT_GUIDE.md`](docs/PROJECT_GUIDE
 this file is the distilled, always-on rule set.
 
 PRISM_BEST is a physics-informed bearing & rotor health-monitoring system for the ZHT1
-rotor test bench. **Physics is primary; the model confirms.** When they disagree, physics
-wins and the disagreement is surfaced, not hidden.
+rotor test bench. **Three CO-EQUAL experts diagnose every recording — physics, the
+transformer model, and a DSP expert — and a condition-aware gate weights them into one
+fused verdict (Phase 8).** Disagreement between experts is always **surfaced, not hidden**
+(`fusion.dissent`).
+
+> **Governance change (2026-06-17).** Physics is no longer an automatic veto; it is one
+> weighted expert of three. The earlier rule ("physics is primary; the model confirms;
+> when they disagree physics wins") is **superseded** by reliability-gated fusion. Physics
+> remains a first-class, INDEPENDENTLY-derived expert (it is never trained against the
+> model, and it stays the single source of truth for fault-frequency math) — it simply no
+> longer overrides the others by fiat. The half that still holds without exception:
+> **disagreement is surfaced, never hidden.**
 
 ---
 
@@ -16,7 +26,10 @@ wins and the disagreement is surfaced, not hidden.
   classes, thresholds, channel routing, paths all live in `config/config.yaml`.
 - **One source of truth for fault frequencies** (`physics/fault_frequencies.py`); everything else
   imports it.
-- **Physics is ground truth.** The model is validated against it; disagreements are surfaced.
+- **Physics is an independent, co-equal expert** (Phase 8). It is derived from geometry +
+  signal physics alone (never trained against the model) and remains the single source of
+  fault-frequency truth, but it is now WEIGHTED alongside the model and DSP experts by the
+  fusion gate, not an automatic veto. Disagreements are always surfaced (`fusion.dissent`).
 - **Validate across operating conditions, never a random split.**
 - **ASCII-only console output** (Windows cp1252 safe).
 - **Loaders trust actual data, not headers.**
@@ -186,6 +199,27 @@ tests/
     -- source kept, no longer served. `tests/verify_phase7.py` rewritten for the static site.
     The model is MANDATORY in any deploy; host decided at deploy time (see memory deployment-plan).
   Run: `python -m api.main` -> http://127.0.0.1:8000 (the static site is at `/`, API docs at `/docs`).
+
+- **Phase 8 — Expert fusion: COMPLETE (analytic gate shipping; learned gate scaffolded).**
+  Three CO-EQUAL experts each emit a per-class score vector over `fusion.classes`:
+  `intelligence/experts.py` — `PhysicsExpert` (reuses `physics/diagnose.envelope_evidence`,
+  no second copy of the physics), `ModelExpert` (served transformer's mean softmax over the
+  windows + anomaly/entropy as reliability signals), `DspExpert` (kurtogram-band envelope
+  comb energy gated by spectral-kurtosis impulsiveness + cepstral rahmonics + time-domain
+  crest/kurtosis — independent of the physics confirmation logic). All run on in-memory
+  arrays (`ExpertInput`), so they score ZHT1 and CWRU alike. `intelligence/fusion.py` —
+  `reliability_features` (speed/shaft_conf/model_anomaly/model_entropy/sk_peak/iso_zone),
+  `analytic_gate` (deterministic cold-start; base trust scaled by each expert's reliability),
+  `GateNet` (tiny learned gate) + `fuse` (weighted combine -> `{verdict, confidence, weights,
+  experts, dissent, method}`). Physics is co-equal (NO veto); `dissent` always surfaced.
+  `model/train_gate.py` — stacked meta-learner, CROSS-CONDITION leave-one-group-out eval.
+  Backend: `api/report.py:assemble_web_report` adds `report["fusion"]` (one seam -> /ws +
+  history). Frontend: Workbench `#wb-fusion` panel (`website/js/workbench.js:renderFusion`,
+  `website/styles/workbench.css`, `adapt.js` passthrough). Config: `config.yaml fusion:`
+  block (`gate: analytic` is the shipping default). Tests: `tests/test_experts.py`,
+  `tests/test_fusion.py` (17 pass). CAVEAT: the served model is ZHT1-transferred, so the
+  learned gate must be trained on ZHT1 fault data (not CWRU) before `gate: learned` is
+  switched on — the analytic gate is the default until then.
 
 ## Environment
 

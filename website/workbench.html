@@ -34,6 +34,7 @@
     <nav class="nav__links" aria-label="Primary">
       <a href="dashboard.html">Dashboard</a>
       <a href="workbench.html" aria-current="page">Workbench</a>
+      <a href="twin.html">Twin</a>
       <a href="history.html">History</a>
       <a href="advisor.html">Advisor</a>
       <a class="btn btn--solid nav__cta" href="workbench.html">Open the workbench <span class="arrow">-&gt;</span></a>
@@ -91,6 +92,20 @@
       <p class="wb-model__note mono" id="wb-model-note"></p>
     </section>
 
+    <!-- ===================================================== fusion verdict -->
+    <section id="wb-fusion" class="wb-fusion" hidden aria-live="polite">
+      <div class="wb-fusion__head">
+        <p class="eyebrow">FUSION // FINAL VERDICT</p>
+        <span class="wb-fusion__method mono" id="wb-fusion-method"></span>
+      </div>
+      <p class="wb-fusion__call display" id="wb-fusion-call">awaiting verdict</p>
+      <p class="wb-fusion__conf mono" id="wb-fusion-conf"></p>
+      <div class="wb-fusion__weights" id="wb-fusion-weights" aria-label="Expert weights"></div>
+      <p class="wb-fusion__dissent mono" id="wb-fusion-dissent"></p>
+      <p class="wb-fusion__note mono">Three co-equal experts -- physics, the model and DSP --
+        weighted by a condition-aware gate. Disagreement is surfaced, never hidden.</p>
+    </section>
+
     <!-- ===================================================== severity -->
     <section id="wb-severity" class="wb-severity" hidden>
       <div class="wb-severity__head">
@@ -104,8 +119,8 @@
 
     <!-- ===================================================== the stage -->
     <div class="wb-stage-head">
-      <p class="eyebrow">PHYSICS -- GROUND TRUTH</p>
-      <h3 class="h3">The physics behind it</h3>
+      <p class="eyebrow">PHYSICS &amp; DSP // SIGNAL EVIDENCE</p>
+      <h3 class="h3">The signals behind the verdict</h3>
     </div>
     <div class="wb-stage" id="wb-stage" data-reveal>
 
@@ -171,6 +186,19 @@
           <span class="panel__title"><span class="panel__dot" style="background:var(--bpfo)"></span>ATTRIBUTION</span>
         </header>
         <div class="panel__body"><canvas class="wb-chart" id="wb-attr"></canvas></div>
+      </section>
+
+      <!-- dsp expert output -->
+      <section class="panel wb-panel wb-panel--dsp" data-panel="dspexpert" data-title="DSP Expert">
+        <header class="panel__head">
+          <span class="panel__title"><span class="panel__dot" style="background:var(--ion)"></span>DSP EXPERT</span>
+        </header>
+        <div class="panel__body wb-dsp" id="wb-dsp">
+          <p class="wb-dsp__call" id="wb-dsp-call">awaiting analysis</p>
+          <p class="wb-dsp__sub mono" id="wb-dsp-sub">kurtogram-band envelope + spectral kurtosis + cepstrum</p>
+          <div class="wb-dsp__scores" id="wb-dsp-scores"></div>
+          <dl class="readout wb-dsp__grid" id="wb-dsp-grid"></dl>
+        </div>
       </section>
 
       <!-- iso 20816 gauge -->
