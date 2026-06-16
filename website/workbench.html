@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="styles/tokens.css">
   <link rel="stylesheet" href="styles/base.css">
   <link rel="stylesheet" href="styles/workbench.css">
+  <link rel="stylesheet" href="styles/chat.css">
   <link rel="stylesheet" href="styles/account.css">
 </head>
 <body>
@@ -210,6 +211,42 @@
     </div>
   </main>
 
+  <!-- ============================== advisor: ask about this reading -->
+  <button type="button" class="chat-fab" id="wb-chat-fab" hidden
+          aria-haspopup="dialog" aria-controls="wb-chat-drawer">
+    <span class="chat-fab__dot" aria-hidden="true"></span> Ask about this reading
+  </button>
+  <div class="chat-backdrop" id="wb-chat-backdrop" hidden></div>
+  <aside class="chat-drawer" id="wb-chat-drawer" role="dialog" aria-modal="true"
+         aria-label="Advisor -- ask about this reading" hidden>
+    <div class="chat-drawer__head">
+      <div class="chat-drawer__title">
+        <span class="eyebrow">RAG ADVISOR</span>
+        <b>Ask about this reading</b>
+        <span class="chat-drawer__ctx mono" id="wb-chat-ctx"></span>
+      </div>
+      <button type="button" class="chat-drawer__close" id="wb-chat-close" aria-label="Close advisor">&times;</button>
+    </div>
+    <div class="chat">
+      <div class="chat__log" aria-live="polite" aria-label="Conversation"></div>
+      <div class="chat__suggest">
+        <span class="chat__suggest-lbl mono">Try asking</span>
+        <div class="chat__chips">
+          <button class="chip" type="button">Explain this verdict in plain language.</button>
+          <button class="chip" type="button">Which fault frequencies confirmed it, and how strong are they?</button>
+          <button class="chip" type="button">Do the model and physics agree on this reading?</button>
+          <button class="chip" type="button">What maintenance action should I take?</button>
+        </div>
+      </div>
+      <form class="chat__form">
+        <input class="chat__input" type="text" autocomplete="off" maxlength="1000"
+               placeholder="Ask about this reading..." aria-label="Your question" required>
+        <button class="btn btn--solid chat__send" type="submit">Send</button>
+      </form>
+      <p class="chat__note mono">Answers use your live diagnosis numbers and cite knowledge sources.</p>
+    </div>
+  </aside>
+
   <!-- ===================================================== footer -->
   <footer class="footer">
     <div class="footer__grid">
@@ -235,6 +272,7 @@
   <script src="js/account.js"></script>
   <script src="js/lib/nav.js"></script>
   <script src="js/lib/adapt.js"></script>
+  <script src="js/lib/chat.js"></script>
   <script src="js/workbench.js"></script>
 </body>
 </html>

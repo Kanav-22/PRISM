@@ -62,9 +62,10 @@
     report:    function (id)        { return jget("/diagnoses/" + id + "/report"); },
     diagnose:  function (file, rpm) { return jpostFile("/api/diagnose", file, rpm); },
     explain:   function (file, rpm) { return jpostFile("/api/explain", file, rpm); },
-    // RAG advisor chatbot (grounded, cited)
-    chat:      function (question, history) {
-      return jbody("POST", "/api/chat", { question: question, history: history || [] });
+    // RAG advisor chatbot (grounded, cited); optional context = current reading
+    chat:      function (question, history, context) {
+      return jbody("POST", "/api/chat",
+        { question: question, history: history || [], context: context || null });
     },
     // accounts / multi-bearing
     signup:    function (b)         { return jbody("POST", "/api/auth/signup", b); },

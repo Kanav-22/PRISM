@@ -91,6 +91,21 @@ class TestAnswer(unittest.TestCase):
         r = advisor.answer("", backend="template")
         self.assertTrue(r["citations"])
 
+    def test_context_reading_is_injected(self):
+        ctx = {"verdict": "outer_race", "severity": "critical", "health_index": 30,
+               "shaft_rpm": 1500, "iso_zone": "D", "bearing": "SKF 6203",
+               "matched": [{"label": "BPFO x1", "hz": 76.3}],
+               "modulation": {"family": "BPFO", "depth_pct": 44.3},
+               "model": {"predicted": "outer_race", "confidence": 0.99, "agree": True}}
+        r = advisor.answer("explain this", context=ctx, backend="template")
+        a = r["answer"]
+        # the operator's actual numbers are surfaced for the reading
+        self.assertIn("CURRENT READING", a)
+        self.assertIn("outer_race", a)
+        self.assertIn("BPFO x1", a)
+        self.assertIn("SKF 6203", a)
+        self.assertIn("AGREE", a)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

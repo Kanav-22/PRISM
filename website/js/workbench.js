@@ -19,6 +19,7 @@
     if (!C) return;                 // defensive: nothing to draw
 
     var LIVE = null;                // last adapted live report (PrismAdapt output)
+    var LAST_EXPLAIN = null;        // last /api/explain payload (model headline)
     var charts = {};                // panel id -> chart controller
 
     /* ---- $ helpers ------------------------------------------------------- */
@@ -596,6 +597,7 @@
         // reveal the model card in its "running model..." pending state; the
         // model runs IN PARALLEL with physics and never blocks it.
         showModelPending();
+        LAST_EXPLAIN = null;   // fresh model payload per run
 
         // (a) physics diagnosis -- the authority. Drives the grid + severity.
         var pDiag = api.diagnose(f, rpm).then(function (report) {
@@ -604,6 +606,7 @@
           renderSeverity(LIVE);
           var v = LIVE && LIVE.verdict ? LIVE.verdict : "diagnosis complete";
           status("done // " + f.name + " // " + v, null);
+          revealChat();
         }).catch(function (err) {
           status(String(err && err.message ? err.message : err), "is-error");
         });
@@ -612,7 +615,7 @@
         // to a "model unavailable" note. Physics is never blocked on the model.
         var pExplain = Promise.resolve()
           .then(function () { return api.explain ? api.explain(f, rpm) : null; })
-          .then(function (ex) { renderModel(ex); })
+          .then(function (ex) { LAST_EXPLAIN = ex; renderModel(ex); })
           .catch(function (err) {
             showModelUnavailable(err && err.message ? err.message : String(err));
           });
@@ -624,10 +627,93 @@
       });
     }
 
+    /* ====================================================================== */
+    /* ADVISOR -- ask the RAG chatbot about THIS reading (shared PrismChat)    */
+    /* ====================================================================== */
+    var chatCtl = null;
+    var drawerOpen = false;
+
+    /* the live reading distilled into the /api/chat context payload */
+    function chatContext() {
+      var a = LIVE; if (!a) return null;
+      var matched = (a.matched || []).slice(0, 6).map(function (m) {
+        return { label: m.label, hz: (m.peak_hz != null ? m.peak_hz : m.hz) };
+      }).filter(function (m) { return m.label; });
+      var sd = a.severity_detail || {};
+      var ctx = {
+        file: a.meta && a.meta.file,
+        verdict: a.verdict,
+        severity: a.severity,
+        health_index: a.health_index,
+        shaft_rpm: a.meta && a.meta.rpm,
+        iso_zone: a.iso && a.iso.zone,
+        bearing: a.geometry && a.geometry.part_number,
+        matched: matched,
+        modulation: sd.confirmed_family
+          ? { family: sd.confirmed_family, depth_pct: sd.modulation_depth_pct } : null
+      };
+      var ex = LAST_EXPLAIN;
+      if (ex && ex.available !== false && ex.predicted) {
+        ctx.model = { predicted: ex.predicted, confidence: ex.confidence, agree: ex.agree };
+      }
+      return ctx;
+    }
+
+    function chatCtxLabel() {
+      var a = LIVE; if (!a) return "";
+      var v = a.verdict ? String(a.verdict) : "--";
+      var z = (a.iso && a.iso.zone) ? a.iso.zone : "--";
+      var rpm = (a.meta && a.meta.rpm != null) ? Math.round(a.meta.rpm) + " rpm" : "";
+      return "reading: <b>" + escText(v) + "</b> // ISO " + escText(z) +
+        (rpm ? " // " + escText(rpm) : "");
+    }
+
+    function openChat() {
+      var bd = $("wb-chat-backdrop"), dr = $("wb-chat-drawer"), ctxEl = $("wb-chat-ctx");
+      if (!dr) return;
+      if (ctxEl) ctxEl.innerHTML = chatCtxLabel();
+      bd.hidden = false; dr.hidden = false;
+      void dr.offsetWidth;                 // reflow so the slide-in transition runs
+      bd.classList.add("is-open"); dr.classList.add("is-open");
+      drawerOpen = true;
+      if (chatCtl) chatCtl.focus();
+    }
+    function closeChat() {
+      var bd = $("wb-chat-backdrop"), dr = $("wb-chat-drawer"), fab = $("wb-chat-fab");
+      if (!dr) return;
+      bd.classList.remove("is-open"); dr.classList.remove("is-open");
+      drawerOpen = false;
+      window.setTimeout(function () { bd.hidden = true; dr.hidden = true; }, 340);
+      if (fab) fab.focus();
+    }
+    /* show the FAB + (re)bind the chat after a successful run; reset the thread
+       so the conversation matches the NEW reading. */
+    function revealChat() {
+      var fab = $("wb-chat-fab");
+      if (fab) fab.hidden = false;
+      var root = document.querySelector("#wb-chat-drawer .chat");
+      if (!chatCtl && window.PrismChat && root) {
+        chatCtl = window.PrismChat.attach(root, { getContext: chatContext });
+      } else if (chatCtl) {
+        chatCtl.reset();
+      }
+      var ctxEl = $("wb-chat-ctx");
+      if (ctxEl) ctxEl.innerHTML = chatCtxLabel();
+    }
+    function wireChat() {
+      on($("wb-chat-fab"), "click", openChat);
+      on($("wb-chat-close"), "click", closeChat);
+      on($("wb-chat-backdrop"), "click", closeChat);
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && drawerOpen) closeChat();
+      });
+    }
+
     /* ---- init ------------------------------------------------------------ */
     cacheBodies();
     showPlaceholders();
     wireLive();
+    wireChat();
 
     // best-effort: fetch bench once so the live iso gauge has zone boundaries.
     // Non-blocking.

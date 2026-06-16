@@ -238,9 +238,12 @@ def api_explain(file: UploadFile = File(...), manual_rpm: float | None = None,
 
 
 @app.post("/api/chat")
-def api_chat(question: str = Body(...), history: list | None = Body(None)):
+def api_chat(question: str = Body(...), history: list | None = Body(None),
+             context: dict | None = Body(None)):
     """The RAG advisor as a free-form chatbot: retrieve from the indexed knowledge
     base -> grounded, cited answer (groq backend live; offline template fallback).
+    Optional `context` = the operator's current reading (verdict, matched fault
+    frequencies, ISO zone, model call) -> answers become reading-specific.
     Plain def -> runs in the threadpool. Knowledge is ground truth; it never invents."""
     from rag.advisor import answer
     q = (question or "").strip()
@@ -249,7 +252,8 @@ def api_chat(question: str = Body(...), history: list | None = Body(None)):
     if len(q) > 1000:
         q = q[:1000]
     hist = [h for h in (history or []) if isinstance(h, dict)][-8:]
-    res = answer(q, history=hist, cfg=load_config())
+    ctx = context if isinstance(context, dict) else None
+    res = answer(q, history=hist, context=ctx, cfg=load_config())
     return {
         "answer": res["answer"],
         "citations": res["citations"],
