@@ -80,6 +80,22 @@ app = FastAPI(title="PRISM_BEST", version="0.6", lifespan=lifespan)
 app.state.store = None        # tests may inject a temp store here
 
 
+@app.middleware("http")
+async def _revalidate_static(request, call_next):
+    """The zero-build site ships UNVERSIONED filenames (js/workbench.js, not a
+    hashed bundle), so browsers heuristically cache a STALE workbench.js after a
+    deploy -- new HTML loads against old JS and panels like the DSP/fusion card
+    stay on their "awaiting" placeholder. Tag the site's HTML/JS/CSS `no-cache` so
+    the browser revalidates against the ETag: a cheap 304 when unchanged, the fresh
+    file the moment a deploy changes it. API JSON is untouched."""
+    resp = await call_next(request)
+    ctype = resp.headers.get("content-type", "")
+    if ctype.startswith(("text/html", "text/css", "text/javascript",
+                         "application/javascript")):
+        resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 def _store():
     return app.state.store if app.state.store is not None else get_store(load_config())
 
