@@ -1,0 +1,147 @@
+/* app.css — console layout shell (top bar, nav, cards, page grid). */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { overflow-x: clip; }
+
+body {
+  /* drafting grid: fine lines + a major rule every Nth cell (landing lineage) */
+  background:
+    linear-gradient(var(--grid-major) 1px, transparent 1px) 0 0 / 100% var(--grid-major-size),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px) 0 0 / var(--grid-major-size) 100%,
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 100% var(--grid-size),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / var(--grid-size) 100%,
+    var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono { font-family: var(--mono); }
+::selection { background: var(--accent-soft); }
+a { color: var(--accent-ink); }
+
+/* ------------------------------------------------------------- top bar */
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  display: flex; align-items: center; gap: 1.5rem;
+  padding: 0.7rem clamp(1rem, 3vw, 2rem);
+  background: var(--header-bg);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar__brand {
+  display: flex; align-items: center; gap: .6rem;
+  color: var(--ink); text-decoration: none;
+  font-family: var(--mono); font-weight: 600;
+  letter-spacing: .18em; font-size: .95rem;
+}
+.topbar__mark {
+  width: 11px; height: 11px; border: 1.5px solid var(--accent-ink);
+  transform: rotate(45deg); display: inline-block;
+  box-shadow: 0 0 12px var(--glow), 0 0 6px var(--accent-soft);
+}
+.topbar__nav { display: flex; gap: .25rem; margin-left: 1rem; }
+.topbar__nav a {
+  color: var(--muted); text-decoration: none;
+  font-size: .9rem; padding: .35rem .8rem; border-radius: var(--r-sm);
+  border: 1px solid transparent;
+  transition: color .2s var(--ease), border-color .2s var(--ease);
+}
+.topbar__nav a:hover { color: var(--ink); }
+.topbar__nav a.active {
+  color: var(--accent-ink); border-color: var(--line);
+  background: var(--accent-soft);
+}
+.topbar__right { margin-left: auto; display: flex; align-items: center; gap: 1rem; }
+
+/* link-state LED */
+.led { display: flex; align-items: center; gap: .45rem;
+       font-family: var(--mono); font-size: .68rem; letter-spacing: .14em;
+       color: var(--muted); text-transform: uppercase; }
+.led__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.led--open .led__dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.led--connecting .led__dot { background: var(--watch); animation: led-pulse 1.2s infinite; }
+.led--closed .led__dot { background: var(--crit); }
+@keyframes led-pulse { 50% { opacity: .35; } }
+/* retry countdown shown beside "link down" while the WS backoff timer runs */
+.led__retry { color: var(--crit); opacity: .85; }
+@media (prefers-reduced-motion: reduce) {
+  .led--connecting .led__dot { animation: none; }
+}
+
+/* theme switch */
+.theme-switch { display: flex; gap: .25rem; }
+.theme-switch button {
+  font-family: var(--mono); font-size: .66rem; letter-spacing: .08em;
+  padding: .3rem .55rem; cursor: pointer;
+  color: var(--muted); background: transparent;
+  border: 1px solid var(--line); border-radius: var(--r-sm);
+}
+.theme-switch button.active { color: var(--accent-ink); background: var(--accent-soft); }
+
+/* ------------------------------------------------------------- page area */
+.page {
+  max-width: var(--maxw); margin: 0 auto;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+.page h1 { font-size: var(--fs-xl); letter-spacing: -0.01em; margin-bottom: var(--s4); }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-sm);
+  padding: var(--s5);
+}
+.card + .card { margin-top: var(--s4); }
+.card h2 {
+  font-size: var(--fs-md); font-weight: 600; margin-bottom: var(--s3);
+}
+.card .kicker {
+  font-family: var(--mono); font-size: .68rem; letter-spacing: .2em;
+  color: var(--accent); text-transform: uppercase; margin-bottom: .4rem;
+}
+
+.muted { color: var(--muted); }
+.placeholder {
+  color: var(--muted); font-size: var(--fs-sm);
+  border: 1px dashed var(--line-strong); border-radius: var(--r-sm);
+  padding: var(--s5); text-align: center;
+}
+
+/* ---------------------------------------------------- entrance animations
+   CSS-only, token-driven (--dur / --ease), reduced-motion safe. The whole block
+   is gated on (prefers-reduced-motion: no-preference) so reduced-motion users
+   get the final state instantly with no transform/fade and no delay flash;
+   --dur also collapses to 0ms under reduce as a second guard. Cards re-animate
+   on route change (HashRouter remounts the page), keeping each view alive. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes prism-rise {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: none; }
+  }
+  .page h1 { animation: prism-rise var(--dur) var(--ease) both; }
+  .card    { animation: prism-rise var(--dur) var(--ease) both; }
+  /* gentle stagger for stacked / grid card groups */
+  .card:nth-child(2) { animation-delay: calc(var(--dur) * 0.12); }
+  .card:nth-child(3) { animation-delay: calc(var(--dur) * 0.24); }
+  .card:nth-child(4) { animation-delay: calc(var(--dur) * 0.36); }
+}
+
+/* badge (severity) */
+.badge {
+  display: inline-block; font-family: var(--mono); font-weight: 600;
+  font-size: .72rem; letter-spacing: .12em;
+  padding: .25rem .6rem; border-radius: var(--r-pill);
+  color: var(--sev, var(--muted)); background: var(--sev-soft, var(--surface-2));
+  border: 1px solid currentColor;
+}
+
+/* ------------------------------------------------------------- mobile */
+@media (max-width: 760px) {
+  .topbar { flex-wrap: wrap; gap: .6rem; }
+  .topbar__nav { margin-left: 0; order: 3; width: 100%; justify-content: flex-start; }
+  .theme-switch { display: none; }   /* reachable later via settings; keeps bar tight */
+}

@@ -1,0 +1,2 @@
+# HF Spaces requires binary model checkpoints to be tracked via Git LFS.
+model/saved/*.pt filter=lfs diff=lfs merge=lfs -text

@@ -1,0 +1,131 @@
+/* history.css -- History list page styles. Namespace: .history__*
+   All colors via design tokens; no hardcoded values. */
+
+/* ---------------------------------------------------------------- table wrap */
+.history__tablewrap {
+  overflow-x: auto;
+}
+
+/* ---------------------------------------------------------------- table */
+.history__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.history__table thead th {
+  font-family: var(--mono);
+  font-size: .68rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line-strong);
+  padding: .45rem .65rem;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.history__table thead th.num {
+  text-align: right;
+}
+
+.history__table tbody tr {
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  transition: background .15s var(--ease);
+}
+
+.history__table tbody tr:hover,
+.history__table tbody tr:focus {
+  background: var(--accent-soft);
+  outline: none;
+}
+
+.history__table tbody td {
+  padding: .5rem .65rem;
+  font-size: var(--fs-sm);
+  vertical-align: middle;
+}
+
+.history__table tbody td.num {
+  text-align: right;
+  font-family: var(--mono);
+}
+
+.history__table tbody td.mono {
+  font-family: var(--mono);
+}
+
+.history__verdict {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+}
+
+.history__verdict-text {
+  font-family: var(--mono);
+  font-size: .75rem;
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------- error card */
+.history__error {
+  border: 1px solid var(--crit);
+  background: var(--crit-soft);
+  border-radius: var(--r-md);
+  padding: var(--s5);
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  color: var(--crit);
+}
+
+/* ---------------------------------------------------------------- summary-only definition grid */
+.history__defgrid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: .4rem 1.2rem;
+  align-items: baseline;
+}
+
+.history__deflabel {
+  font-family: var(--mono);
+  font-size: .68rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.history__defvalue {
+  color: var(--ink);
+  font-size: var(--fs-sm);
+}
+
+.history__defvalue--muted {
+  color: var(--muted);
+}
+
+@media (max-width: 700px) {
+  .history__defgrid {
+    grid-template-columns: 1fr;
+    gap: .2rem;
+  }
+
+  .history__deflabel {
+    margin-top: .5rem;
+  }
+}
+
+/* ---------------------------------------------------------------- back link */
+.history__back {
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  color: var(--accent-ink);
+  text-decoration: none;
+  display: inline-block;
+  margin-bottom: var(--s3);
+}
+
+.history__back:hover {
+  text-decoration: underline;
+}

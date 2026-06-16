@@ -1,0 +1,105 @@
+/* ============================================================================
+   dashboard.css -- PRISM live monitor. Bench schematic SVG + state/trend/feed
+   cards. Phosphor-instrument identity, tokens only.
+   ========================================================================== */
+.dash-wrap { padding-block: var(--s6) var(--s8); }
+.dash-head { display: flex; align-items: flex-end; justify-content: space-between;
+  gap: var(--s4); margin-bottom: var(--s5); flex-wrap: wrap; }
+.dash-title { margin-top: var(--s2); }
+
+/* connection LED */
+.led { display: inline-flex; align-items: center; gap: 0.5em; font-family: var(--font-mono);
+  font-size: var(--fs-2xs); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.led__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.led--open .led__dot { background: var(--trace); box-shadow: 0 0 10px var(--trace); }
+.led--closed .led__dot { background: var(--crit); box-shadow: 0 0 10px var(--crit); }
+
+/* layout grid */
+.dash { display: grid; gap: var(--s4);
+  grid-template-columns: 2fr 1fr;
+  grid-template-areas: "bench status" "trend feed"; }
+.dash__bench { grid-area: bench; }
+.dash__status { grid-area: status; }
+.dash__trend { grid-area: trend; }
+.dash__feed { grid-area: feed; min-height: 0; }
+@media (max-width: 900px) {
+  .dash { grid-template-columns: 1fr; grid-template-areas: "bench" "status" "trend" "feed"; }
+}
+.dash .panel__body { min-width: 0; }
+.dash__sub { color: var(--muted); }
+.dash__placeholder { color: var(--muted); padding: var(--s3) 0; line-height: 1.6; }
+
+/* ---- bench schematic ----------------------------------------------------- */
+.bench { display: flex; flex-direction: column; gap: var(--s2); }
+.bench__svg { width: 100%; height: auto; overflow: visible; }
+.bench__rail { fill: var(--panel-3, #11181b); }
+.bench__slot { fill: var(--bg); }
+.bench__metal { fill: var(--panel-2, #161e22); stroke: var(--line-2); stroke-width: 1; }
+.bench__fin { stroke: var(--line); stroke-width: 1.5; }
+.bench__shaft { fill: var(--line-3, #2a3a3f); }
+.bench__sensor { fill: var(--signal); }
+.bench__vel { fill: var(--muted); stroke: var(--line-2); stroke-width: 1; }
+.bench__vel.iso-ok { fill: var(--ok); }
+.bench__vel.iso-warn { fill: var(--warn); }
+.bench__vel.iso-crit { fill: var(--crit); }
+.bench__bore { fill: var(--bg); stroke: var(--trace); stroke-width: 2; }
+.bench__shaftend { fill: var(--line-3, #2a3a3f); }
+.bench__ped.is-fault .bench__bore { stroke: var(--bpfo, #ff9d4d); fill: rgba(255,157,77,0.12);
+  animation: bench-pulse 1.6s ease-in-out infinite; }
+.bench__disc { fill: var(--panel-2, #161e22); stroke: var(--line-3, #2a3a3f); stroke-width: 2; }
+.bench__hole { fill: var(--bg); }
+.bench__hub { fill: var(--line-3, #2a3a3f); }
+.bench__key { stroke: var(--signal); stroke-width: 2; }
+.bench__discrot { transform-box: view-box; transform-origin: 500px 200px; }
+.bench__discrot.is-spinning { animation: bench-spin linear infinite; }
+.bench__probe { fill: var(--ion); }
+.bench__probe-x { stroke: var(--ion); stroke-width: 4; stroke-linecap: round; }
+.bench__gapline { stroke: var(--trace); stroke-width: 1.5; }
+.bench__axis { fill: var(--ion); font-family: var(--font-mono); font-size: 11px; }
+.bench__leader { stroke: var(--line-2); stroke-width: 1; stroke-dasharray: 2 3; }
+.bench__label { fill: var(--ink-dim); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; }
+.bench__caption { fill: var(--muted); font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em; }
+.bench__rpm { fill: var(--trace); font-family: var(--font-mono); font-size: 20px; font-weight: 600; }
+.bench__faulttag { fill: var(--bpfo, #ff9d4d); font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.12em; }
+.bench.sev-warning .bench__rpm, .bench.sev-critical .bench__rpm { fill: var(--warn); }
+.bench.sev-critical .bench__rpm { fill: var(--crit); }
+.bench.is-down { opacity: 0.6; }
+.bench__meta { color: var(--ink-dim); font-size: var(--fs-2xs); letter-spacing: 0.04em; }
+.bench__note { color: var(--faint); font-size: var(--fs-2xs); line-height: 1.6; }
+@keyframes bench-spin { to { transform: rotate(360deg); } }
+@keyframes bench-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) {
+  .bench__discrot.is-spinning { animation: none; }
+  .bench__ped.is-fault .bench__bore { animation: none; }
+}
+
+/* ---- current state ------------------------------------------------------- */
+.dash__state { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); }
+.badge { display: inline-block; font-family: var(--font-mono); font-size: var(--fs-2xs);
+  letter-spacing: 0.1em; text-transform: uppercase; padding: 0.25em 0.7em; border-radius: var(--r-xs);
+  background: var(--panel-2, #161e22); color: var(--ink-dim); border: 1px solid var(--line-2); }
+.sev-healthy .badge, .sev-watch .badge { color: var(--ok); border-color: var(--ok); }
+.sev-warning .badge { color: var(--warn); border-color: var(--warn); }
+.sev-critical .badge { color: var(--crit); border-color: var(--crit); }
+.dash__verdict { font-size: var(--fs-lg); text-transform: lowercase; color: var(--ink); margin: 0; }
+.dash__ring { display: flex; align-items: center; gap: var(--s3); margin: var(--s2) 0; }
+.dash__ringlabel { color: var(--muted); font-size: var(--fs-2xs); letter-spacing: 0.08em; text-transform: uppercase; }
+.dash__meta { color: var(--ink-dim); font-size: var(--fs-sm); }
+.ring { flex: 0 0 auto; }
+.ring__bg { fill: none; stroke: var(--line-2); stroke-width: 8; }
+.ring__fg { fill: none; stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 0.6s var(--ease, ease); }
+.ring__val { fill: var(--ink); font-family: var(--font-mono); font-size: 26px; font-weight: 600; }
+
+/* ---- trend --------------------------------------------------------------- */
+.dash__chart { width: 100%; height: 240px; display: block; }
+
+/* ---- live feed ----------------------------------------------------------- */
+.dash__feedlist { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow-y: auto; }
+.dash__feeditem { padding: 0.5em 0; border-bottom: 1px solid var(--line); font-size: var(--fs-xs); }
+.dash__feeditem:last-child { border-bottom: 0; }
+.dash__feedlink { display: block; color: var(--ink-dim); text-decoration: none; }
+a.dash__feedlink:hover { color: var(--ink); }
+.dash__feedverdict { color: var(--ink); margin-left: 0.5em; }
+.dash__feeditem.sev-critical .dash__feedverdict { color: var(--crit); }
+.dash__feeditem.sev-warning .dash__feedverdict { color: var(--warn); }
+.dash__feeditem .badge { font-size: 0.6rem; padding: 0.1em 0.5em; }

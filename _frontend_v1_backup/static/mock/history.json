@@ -1,0 +1,9 @@
+{
+  "diagnoses": [
+    {"id": 5, "created_at": "2026-06-08T09:15:00+00:00", "verdict": "outer_race", "severity": "warning", "health_index": 58.0, "source": "physics", "shaft_rpm": 2002, "iso_zone": "C"},
+    {"id": 4, "created_at": "2026-06-08T08:45:00+00:00", "verdict": "outer_race", "severity": "watch", "health_index": 66.0, "source": "physics", "shaft_rpm": 2002, "iso_zone": "B"},
+    {"id": 3, "created_at": "2026-06-08T08:15:00+00:00", "verdict": "healthy", "severity": "watch", "health_index": 72.0, "source": "physics", "shaft_rpm": 1500, "iso_zone": "B"},
+    {"id": 2, "created_at": "2026-06-08T07:45:00+00:00", "verdict": "healthy", "severity": "healthy", "health_index": 88.0, "source": "physics", "shaft_rpm": 1500, "iso_zone": "A"},
+    {"id": 1, "created_at": "2026-06-08T07:15:00+00:00", "verdict": "healthy", "severity": "healthy", "health_index": 92.0, "source": "physics", "shaft_rpm": 1500, "iso_zone": "A"}
+  ]
+}

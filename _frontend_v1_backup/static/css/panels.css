@@ -1,0 +1,523 @@
+/* panels.css - PRISM_BEST: Explainability (7b) + Monitor (7c) panels.
+   Loaded AFTER app.css. Built ONLY on tokens.css custom properties; no new
+   hardcoded colors. Severity is read from --sev/--sev-soft via .sev-* classes. */
+
+/* ============================================================ */
+/* Explainability (7b) - model vs physics / XAI                 */
+/* ============================================================ */
+
+.explain-card .explain-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+
+/* ----- verdict banner: AGREE / DISAGREE ----- */
+
+.xai-verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s3);
+  align-self: flex-start;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  padding: var(--s3) var(--s5);
+  box-shadow: var(--shadow-sm);
+}
+
+.xai-verdict::before {
+  /* leading status dot */
+  content: "";
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--muted);
+  box-shadow: 0 0 0 4px var(--surface);
+}
+
+.xai-verdict.is-agree {
+  color: var(--accent-ink);
+  background: var(--ok-soft);
+  border-color: var(--ok);
+}
+
+.xai-verdict.is-agree::before {
+  background: var(--ok);
+  box-shadow: 0 0 0 4px var(--ok-soft);
+}
+
+.xai-verdict.is-disagree {
+  color: var(--accent-ink);
+  background: var(--warn-soft);
+  border-color: var(--warn);
+}
+
+.xai-verdict.is-disagree::before {
+  background: var(--warn);
+  box-shadow: 0 0 0 4px var(--warn-soft);
+}
+
+/* a harder "critical" disagreement reading, opt-in via an extra modifier */
+.xai-verdict.is-disagree.is-critical {
+  background: var(--crit-soft);
+  border-color: var(--crit);
+}
+
+.xai-verdict.is-disagree.is-critical::before {
+  background: var(--crit);
+  box-shadow: 0 0 0 4px var(--crit-soft);
+}
+
+/* verdict text colors follow the state, not a fixed accent */
+.xai-verdict.is-agree    { color: #14633a; }
+.xai-verdict.is-disagree { color: #8a4a0f; }
+.xai-verdict.is-disagree.is-critical { color: #8c2424; }
+
+/* ----- label / value rows ----- */
+
+.xai-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s4);
+  padding: var(--s2) 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-sm);
+}
+
+.xai-row:last-child {
+  border-bottom: none;
+}
+
+.xai-row > .xai-row-label,
+.xai-row > span:first-child {
+  color: var(--muted);
+}
+
+.xai-row > .xai-row-value,
+.xai-row > strong,
+.xai-row > span:last-child {
+  font-family: var(--mono);
+  font-weight: 600;
+  color: var(--ink);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ----- energy bars / labeled values ----- */
+
+.xai-energy {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.xai-energy .xai-energy-label {
+  flex: none;
+  min-width: 8ch;
+  font-family: var(--mono);
+  letter-spacing: .02em;
+}
+
+.xai-energy .xai-energy-track {
+  position: relative;
+  flex: 1;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.xai-energy .xai-energy-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--pct, 0%);
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  transition: width var(--dur) var(--ease);
+}
+
+.xai-energy .xai-energy-value {
+  flex: none;
+  min-width: 4.5ch;
+  text-align: right;
+  font-family: var(--mono);
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ----- frequency chips (mono pills, like cite-chip) ----- */
+
+.freq-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--accent-ink);
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: var(--r-pill);
+  padding: var(--s1) var(--s3);
+  line-height: 1.4;
+  letter-spacing: .01em;
+}
+
+.freq-chip + .freq-chip {
+  margin-left: var(--s2);
+}
+
+/* a row that wraps several freq-chips */
+.xai-freqs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+/* ----- counterfactual callout ----- */
+
+.xai-cf {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: var(--r-md);
+  padding: var(--s4);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+}
+
+.xai-cf strong,
+.xai-cf .xai-cf-title {
+  display: block;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+}
+
+/* ============================================================ */
+/* Monitor (7c) - live + history                                */
+/* ============================================================ */
+
+.grid-monitor {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: var(--s5);
+  align-items: stretch;
+}
+
+.grid-monitor-2 {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: var(--s5);
+  align-items: start;
+}
+
+#chart-trend {
+  min-height: 260px;
+}
+
+/* ----- live tile ----- */
+
+.live-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  padding-left: calc(var(--s5) + 6px);
+  overflow: hidden;
+}
+
+.live-tile::before {
+  /* severity-colored left edge, mirrors .status-card */
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 6px;
+  background: var(--sev, var(--line));
+}
+
+.live-dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--sev, var(--muted));
+  box-shadow: 0 0 0 5px var(--sev-soft, var(--surface-2));
+  animation: live-pulse 2.4s var(--ease) infinite;
+}
+
+@keyframes live-pulse {
+  0%, 100% { box-shadow: 0 0 0 5px var(--sev-soft, var(--surface-2)); }
+  50%      { box-shadow: 0 0 0 9px var(--sev-soft, var(--surface-2)); }
+}
+
+.live-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.live-label {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.live-status {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.live-badge {
+  margin-left: auto;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--sev, var(--muted));
+  background: var(--sev-soft, var(--surface-2));
+  border: 1px solid var(--sev, var(--line));
+  border-radius: var(--r-pill);
+  padding: var(--s2) var(--s4);
+}
+
+.live-badge::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sev, var(--muted));
+  box-shadow: 0 0 0 3px var(--sev-soft, transparent);
+}
+
+/* ----- history table (mirrors .matched-table conventions) ----- */
+
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.history-table th,
+.history-table td {
+  text-align: left;
+  padding: var(--s3) var(--s3);
+  border-bottom: 1px solid var(--line);
+}
+
+.history-table th {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.history-table td {
+  color: var(--ink);
+}
+
+.history-table td:first-child,
+.history-table th:first-child {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.history-table tbody tr:nth-child(even) {
+  background: var(--surface-2);
+}
+
+.history-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.history-table tbody tr:hover {
+  background: var(--accent-soft);
+}
+
+/* severity cell/text within the history table: colored via --sev on a sev-* class */
+.history-table .sev-cell,
+.history-table td.is-severity,
+.history-table .hist-sev {
+  font-weight: 700;
+  letter-spacing: .03em;
+  color: var(--sev, var(--ink));
+}
+
+.history-table .sev-cell::before,
+.history-table td.is-severity::before,
+.history-table .hist-sev::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: var(--s2);
+  border-radius: 50%;
+  background: var(--sev, var(--muted));
+  vertical-align: middle;
+}
+
+/* ----- live feed ----- */
+
+.live-feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.live-feed li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s3);
+  padding: var(--s2) var(--s2);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-sm);
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.live-feed li:last-child {
+  border-bottom: none;
+}
+
+.live-feed li:hover {
+  background: var(--surface-2);
+  border-radius: var(--r-sm);
+}
+
+.live-feed li::before {
+  /* severity-colored marker */
+  content: "";
+  flex: none;
+  align-self: center;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sev, var(--muted));
+  box-shadow: 0 0 0 3px var(--sev-soft, transparent);
+}
+
+.live-feed .feed-time,
+.live-feed time {
+  flex: none;
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.live-feed .feed-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* thin, unobtrusive scrollbar for the feed (WebKit/Blink) */
+.live-feed::-webkit-scrollbar {
+  width: 8px;
+}
+
+.live-feed::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.live-feed::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: var(--r-pill);
+}
+
+.live-feed::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
+
+/* ============================================================ */
+/* Responsive                                                    */
+/* ============================================================ */
+
+@media (max-width: 900px) {
+  .grid-monitor,
+  .grid-monitor-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .live-tile {
+    flex-wrap: wrap;
+  }
+
+  .live-badge {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .xai-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s1);
+  }
+
+  .xai-row > .xai-row-value,
+  .xai-row > strong,
+  .xai-row > span:last-child {
+    text-align: left;
+  }
+
+  .xai-energy {
+    flex-wrap: wrap;
+  }
+
+  .xai-energy .xai-energy-track {
+    flex-basis: 100%;
+    order: 3;
+  }
+}
+
+/* ============================================================ */
+/* Reduced motion                                                */
+/* ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot {
+    animation: none;
+    box-shadow: 0 0 0 5px var(--sev-soft, var(--surface-2));
+  }
+
+  .xai-energy .xai-energy-fill {
+    transition: none;
+  }
+}

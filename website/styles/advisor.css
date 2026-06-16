@@ -1,0 +1,20 @@
+/* ============================================================================
+   advisor.css -- the standalone Advisor PAGE layout only. The chat widget itself
+   (.chat / .msg / .chip / input bar) lives in the shared styles/chat.css so the
+   Workbench drawer reuses it verbatim.
+   ========================================================================== */
+
+.advisor-wrap {
+  max-width: 920px;
+  padding-top: var(--s7);
+  padding-bottom: var(--s9);
+}
+
+.advisor-head { margin-bottom: var(--s5); }
+.advisor-head__title { margin: var(--s2) 0 var(--s3); }
+.advisor-head .lede { max-width: 70ch; }
+
+@media (max-width: 600px) {
+  .advisor-wrap { padding-top: var(--s5); }
+  .chat__log { max-height: 60vh; }
+}

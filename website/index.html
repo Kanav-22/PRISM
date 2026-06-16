@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PRISM // The model calls it, physics proves it</title>
+  <meta name="description" content="PRISM -- a bearing diagnosis you can trust: the AI model proposes the fault, physics independently proves it on real ZHT1 data. Scrub the shaft speed and watch the real BPFO envelope comb track the line geometry predicts. Compare, audit, confirm.">
+  <meta name="theme-color" content="#04070a">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/home.css">
+  <link rel="stylesheet" href="styles/account.css">
+</head>
+<body>
+  <div class="field-bg" aria-hidden="true"></div>
+
+  <!-- ===================================================== nav -->
+  <header class="nav">
+    <a class="brand" href="index.html" aria-label="PRISM home">
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M6 22 L16 7 L26 22 Z" fill="none" stroke="#5ef2a6" stroke-width="1.6"/>
+        <path d="M16 16 L30 12" stroke="#ffb454" stroke-width="1.4"/>
+        <path d="M16 16 L30 16" stroke="#5ef2a6" stroke-width="1.4"/>
+        <path d="M16 16 L30 20" stroke="#6fd9ff" stroke-width="1.4"/>
+        <circle cx="16" cy="16" r="1.6" fill="#ffb454"/>
+      </svg>
+      <span>PRI<b>S</b>M</span>
+    </a>
+    <nav class="nav__links" aria-label="Primary">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="workbench.html">Workbench</a>
+      <a href="history.html">History</a>
+      <a href="advisor.html">Advisor</a>
+      <a class="btn btn--solid nav__cta" href="workbench.html">Open the workbench <span class="arrow">-&gt;</span></a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ===================================================== hero: the tuner -->
+    <section class="hero" id="top">
+      <div class="wrap hero__grid">
+        <div class="hero__lead">
+          <p class="eyebrow" data-reveal>ZHT1 BEARING RIG <span class="hero__sep">//</span> MODEL-CALLED &middot; PHYSICS-PROVEN</p>
+          <h1 class="display hero__title" data-reveal data-reveal-delay="80">
+            The model calls the fault.<br>Physics <span class="hero__accent">proves</span> it.
+          </h1>
+          <p class="lede hero__sub" data-reveal data-reveal-delay="180">
+            A transformer reads the vibration and names the fault. Then an independent physics
+            engine &mdash; bearing geometry, fault orders, the <em>envelope spectrum</em> &mdash;
+            checks the call on real bench data. Agreement is the verdict; disagreement is surfaced,
+            never hidden; physics wins.
+          </p>
+          <div class="hero__cta" data-reveal data-reveal-delay="260">
+            <a class="btn btn--solid" href="workbench.html">Enter the workbench <span class="arrow">-&gt;</span></a>
+          </div>
+        </div>
+
+        <!-- the interactive instrument -->
+        <figure class="tuner panel" data-reveal data-reveal-delay="160" aria-label="Interactive envelope-spectrum tuner">
+          <figcaption class="panel__head">
+            <span class="panel__title"><span class="panel__dot"></span>ENVELOPE TUNER</span>
+            <span class="tuner__src mono">defective &middot; load 1</span>
+          </figcaption>
+          <div class="panel__body tuner__body">
+            <div class="tuner__top">
+              <canvas class="tuner__bearing" id="dial-bearing" width="120" height="120" aria-hidden="true"></canvas>
+              <div class="tuner__rpm">
+                <b class="tuner__rpmval mono"><span id="rpm-val">1500</span><i>rpm</i></b>
+                <span class="tuner__fr mono">f<sub>r</sub> = <span id="fr-val">25.0</span> Hz</span>
+              </div>
+            </div>
+            <canvas class="tuner__chart" id="tuner-spec" aria-label="Envelope spectrum with moving fault lines"></canvas>
+            <div class="tuner__slider">
+              <label class="tuner__slabel mono" for="rpm-range">SHAFT SPEED</label>
+              <input type="range" id="rpm-range" min="0" max="9" step="1" value="4"
+                     aria-label="Shaft speed" aria-valuetext="1500 rpm">
+              <div class="tuner__ticks mono" id="rpm-ticks" aria-hidden="true"></div>
+            </div>
+            <dl class="tuner__read readout" id="tuner-read"></dl>
+          </div>
+          <span class="panel__corner panel__corner--tl"></span><span class="panel__corner panel__corner--br"></span>
+        </figure>
+      </div>
+
+      <div class="hero__hint mono" data-reveal aria-hidden="true">
+        <span class="hero__hint-ico"></span> drag the slider &mdash; the BPFO comb locks onto the physics line as the real envelope spectrum re-tunes to RPM
+      </div>
+    </section>
+
+    <!-- =============================================== telemetry ticker -->
+    <div class="ticker" aria-hidden="true"><div class="ticker__track" id="ticker-track"></div></div>
+
+    <!-- =============================================== compare (drag A/B) -->
+    <section class="section" id="compare">
+      <div class="wrap">
+        <div class="story__head" data-reveal-group>
+          <p class="eyebrow" data-reveal>SAME RIG &middot; TWO BEARINGS</p>
+          <h2 class="h2" data-reveal>Healthy, or hiding a defect?</h2>
+          <p class="lede center" data-reveal>
+            Both at 1,500&nbsp;rpm. Drag the divider: the defective bearing's envelope spikes into a
+            <span style="color:var(--bpfo)">BPFO comb</span> exactly where physics says it must; the
+            healthy one stays flat where a fault would scream. Same proof the model is held to.
+          </p>
+        </div>
+        <figure class="panel compare" data-reveal>
+          <div class="compare__stage" id="compare-stage">
+            <canvas class="compare__canvas" id="cmp-back" aria-label="Healthy bearing envelope spectrum"></canvas>
+            <div class="compare__clip" id="cmp-clip">
+              <canvas class="compare__canvas" id="cmp-front" aria-label="Defective bearing envelope spectrum"></canvas>
+            </div>
+            <span class="compare__tag compare__tag--l mono">DEFECTIVE &middot; BPFO comb</span>
+            <span class="compare__tag compare__tag--r mono">HEALTHY &middot; baseline</span>
+            <div class="compare__handle" id="cmp-handle" role="slider" tabindex="0"
+                 aria-label="Reveal divider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+              <span class="compare__grip"></span>
+            </div>
+          </div>
+          <figcaption class="panel__head compare__foot">
+            <span class="mono">Hilbert envelope &middot; 2&ndash;8 kHz band</span>
+            <span class="mono">drag &middot; or arrow keys</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- =============================================== signal path -->
+    <section class="section" id="how">
+      <div class="wrap">
+        <div class="story__head" data-reveal-group>
+          <p class="eyebrow" data-reveal>THE SIGNAL PATH</p>
+          <h2 class="h2" data-reveal>From raw motion to a call physics can prove.</h2>
+        </div>
+        <ol class="path" data-reveal-group>
+          <li class="panel path__step" data-reveal>
+            <span class="path__no mono">01</span>
+            <h3 class="h3">Capture</h3>
+            <p>Accelerometer, velocity and two eddy probes at 51,200&nbsp;samples a second.
+               Sample count comes from counting rows &mdash; never from the header, which lies.</p>
+          </li>
+          <li class="panel path__step" data-reveal>
+            <span class="path__no mono">02</span>
+            <h3 class="h3">Demodulate</h3>
+            <p>A kurtogram finds the band that rings; a Hilbert envelope pulls the periodic
+               impacts out of that high-frequency resonance and into plain sight.</p>
+          </li>
+          <li class="panel path__step" data-reveal>
+            <span class="path__no mono">03</span>
+            <h3 class="h3">Match physics</h3>
+            <p>Geometry x speed predicts every fault line. One source of truth. A peak only
+               counts when it lands on the line the math drew first.</p>
+          </li>
+          <li class="panel path__step" data-reveal>
+            <span class="path__no mono">04</span>
+            <h3 class="h3">Call &amp; prove</h3>
+            <p>The transformer reads the signal and calls the fault; physics independently checks
+               the call against the line above. Agreement is the verdict; disagreement is surfaced,
+               never hidden &mdash; and physics is the final word.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- =============================================== datasheet -->
+    <section class="section">
+      <div class="wrap sheet" data-reveal>
+        <div class="sheet__intro">
+          <p class="eyebrow">THE NUMBERS &middot; PHYSICS IS GROUND TRUTH</p>
+          <h2 class="h2">No magic constants.</h2>
+          <p class="lede">Every rate, every geometry value, every fault order is read from one
+             config and one physics module &mdash; the same ground truth the model is judged
+             against. Change the bearing, and the lines below recompute themselves.</p>
+        </div>
+        <div class="sheet__grid">
+          <dl class="readout sheet__col">
+            <dt>bearing</dt><dd>SKF 6203</dd>
+            <dt>rolling elements</dt><dd>N<sub>b</sub> = 8</dd>
+            <dt>ball diameter</dt><dd>6.747 mm</dd>
+            <dt>pitch diameter</dt><dd>28.5 mm</dd>
+            <dt>contact angle</dt><dd>0 deg</dd>
+          </dl>
+          <dl class="readout sheet__col">
+            <dt>sampling rate</dt><dd>51,200 Hz</dd>
+            <dt>speed range</dt><dd>300&ndash;3000 rpm</dd>
+            <dt>BPFO order</dt><dd>3.05x</dd>
+            <dt>BPFI order</dt><dd>4.95x</dd>
+            <dt>FTF / BSF</dt><dd>0.38x / 1.99x</dd>
+          </dl>
+          <dl class="readout sheet__col">
+            <dt>model</dt><dd>transformer</dd>
+            <dt>validation</dt><dd>leave-one-speed-out</dd>
+            <dt>macro-F1</dt><dd>0.992</dd>
+            <dt>severity</dt><dd>ISO 20816 (A&ndash;D)</dd>
+            <dt>authority</dt><dd>physics</dd>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- =============================================== outro -->
+    <section class="section outro">
+      <div class="wrap center" data-reveal-group>
+        <h2 class="display outro__title" data-reveal>Audit the proof yourself.</h2>
+        <p class="lede center" data-reveal>Build your own panel layout and walk the full call-and-proof chain on real bench data.</p>
+        <div class="hero__cta center" data-reveal>
+          <a class="btn btn--solid" href="workbench.html">Open the workbench <span class="arrow">-&gt;</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================== footer -->
+  <footer class="footer">
+    <div class="footer__grid">
+      <div>
+        <a class="brand" href="index.html"><span>PRI<b>S</b>M</span></a>
+        <p class="fine">Model-proposed, physics-proven bearing &amp; rotor diagnostics &middot; ZHT1 rotor test bench.</p>
+      </div>
+      <div class="footer__links mono">
+        <a href="#how">How it works</a>
+        <a href="workbench.html">Workbench</a>
+        <a href="advisor.html">Advisor</a>
+      </div>
+    </div>
+    <p class="fine footer__fine">Every curve on this site is real ZHT1 data. Fault lines recompute
+       from config &mdash; one source of truth: <span class="mono">physics/fault_frequencies.py</span>.
+       The production monitoring console runs as a separate application. &copy; <span data-year>2026</span></p>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/site-data.js"></script>
+  <script src="js/sweep-data.js"></script>
+  <script src="js/lib/charts.js"></script>
+  <script src="js/lib/reveal.js"></script>
+  <script src="js/home.js"></script>
+  <script src="js/lib/api.js"></script>
+  <script src="js/lib/auth.js"></script>
+  <script src="js/account.js"></script>
+  <script src="js/lib/nav.js"></script>
+</body>
+</html>

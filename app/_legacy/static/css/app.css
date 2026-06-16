@@ -1,0 +1,1096 @@
+/* app.css - PRISM_BEST dashboard (Engineering Blueprint theme; clinical fallback).
+   Built ONLY on tokens.css custom properties (color/space/type/radii/shadow/grid).
+   The "blueprint" look comes from: a graph-paper page grid, sharp printed frames,
+   drafting-blue accent, mono technical micro-labels, corner crop-marks on the
+   instrument tiles, and dotted leaders. All of it is token-driven, and the
+   heavier drafting flourishes are gated under [data-theme="blueprint"] so the
+   "clinical" theme returns to the original clean light look. */
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Page background: a soft top glow + a two-level drafting grid (graph paper).
+   In the clinical theme --grid/--grid-major are transparent and --glow is the
+   original teal wash, so this layer collapses back to the original look. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(1100px 520px at 50% -12%, var(--glow), transparent 60%),
+    linear-gradient(var(--grid-major) 1px, transparent 1px) 0 0 / var(--grid-major-size) var(--grid-major-size),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px) 0 0 / var(--grid-major-size) var(--grid-major-size),
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / var(--grid-size) var(--grid-size),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / var(--grid-size) var(--grid-size);
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 0 0.35em;
+}
+
+.muted { color: var(--muted); }
+
+/* ============================== App shell ============================== */
+
+#app-shell {
+  position: relative;
+  z-index: 1;                 /* sit above the fixed grid layer */
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.app-main {
+  flex: 1;
+  width: 100%;
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: var(--s6) var(--s5) var(--s7);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s6);
+}
+
+/* ============================== Header ============================== */
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s5);
+  width: 100%;
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: var(--s5);
+  background: var(--header-bg);
+  backdrop-filter: saturate(140%) blur(10px);
+  -webkit-backdrop-filter: saturate(140%) blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  min-width: 0;
+}
+
+/* CSS-drawn instrument mark: a small dial with a clipped waveform sweep. */
+.brand-mark {
+  --mark: 40px;
+  position: relative;
+  width: var(--mark);
+  height: var(--mark);
+  flex: none;
+  border-radius: var(--r-md);
+  background: linear-gradient(180deg, var(--surface), var(--surface-2));
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, .6);
+  overflow: hidden;
+}
+
+.brand-mark::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(115deg,
+      transparent 0 38%,
+      var(--accent) 38% 44%,
+      transparent 44% 56%,
+      var(--accent) 56% 62%,
+      transparent 62% 100%);
+  opacity: .9;
+}
+
+.brand-mark::after {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+  animation: brand-pulse 2.6s var(--ease) infinite;
+}
+
+@keyframes brand-pulse {
+  0%, 100% { box-shadow: 0 0 0 4px var(--accent-soft); }
+  50%      { box-shadow: 0 0 0 7px var(--accent-soft); }
+}
+
+.brand-text h1 {
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+.brand-accent { color: var(--accent); }
+
+.brand-sub {
+  margin: 2px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* blueprint: brand subtitle reads as a drafting caption (mono, tracked) */
+:root[data-theme="blueprint"] .brand-sub {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  letter-spacing: .02em;
+}
+
+/* ----- view toggle: segmented control (active state is pure CSS via
+   .is-active, which render.js toggles - no dependency on JS-set positions) ----- */
+
+.view-toggle {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-pill);
+}
+
+.vt-btn {
+  position: relative;
+  z-index: 1;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: .01em;
+  padding: var(--s2) var(--s5);
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+
+.vt-btn:hover { color: var(--ink); }
+
+.vt-btn.is-active {
+  color: #ffffff;
+  background: var(--accent);
+  box-shadow: var(--shadow-sm);
+}
+
+/* blueprint: tabs read as mono labels */
+:root[data-theme="blueprint"] .vt-btn {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+/* ============================== Cards (generic) ============================== */
+
+.card {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--s5);
+}
+
+/* blueprint: a faint inner frame line gives cards a "drawn on paper" feel */
+:root[data-theme="blueprint"] .card {
+  box-shadow: var(--shadow-sm), inset 0 0 0 1px rgba(255, 255, 255, .5);
+  border-color: var(--line-strong);
+}
+
+.card-title {
+  margin: 0 0 var(--s2);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+/* blueprint: section titles get a short accent tick (drafting callout marker) */
+:root[data-theme="blueprint"] .card-title {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  letter-spacing: .005em;
+}
+
+:root[data-theme="blueprint"] .card-title::before {
+  content: "";
+  flex: none;
+  width: 3px;
+  height: 0.9em;
+  background: var(--accent);
+  border-radius: 1px;
+}
+
+.card-hint {
+  margin: 0 0 var(--s4);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  max-width: 62ch;
+}
+
+/* ============================== Upload card ============================== */
+
+.upload-card { padding: var(--s6); }
+
+.dropzone {
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  padding: var(--s6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease),
+              background var(--dur) var(--ease),
+              box-shadow var(--dur) var(--ease);
+}
+
+.dropzone:hover,
+.dropzone:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.dropzone.dragover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent), var(--shadow-sm);
+}
+
+.dz-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s3);
+  text-align: center;
+  pointer-events: none;
+}
+
+.dz-icon {
+  display: block;
+  width: 38px;
+  height: 38px;
+  position: relative;
+  border: 1.5px solid var(--accent);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+
+.dz-icon::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 2px;
+  height: 16px;
+  background: var(--accent);
+  transform: translateX(-50%);
+}
+
+.dz-icon::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-bottom: 8px solid var(--accent);
+  transform: translateX(-50%);
+}
+
+.dz-label {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.dz-label u {
+  color: var(--accent-ink);
+  text-decoration-color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+.upload-row {
+  margin-top: var(--s5);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--s4);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* blueprint: form labels as mono micro-captions */
+:root[data-theme="blueprint"] .field {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+
+.field input {
+  font: inherit;
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  padding: var(--s2) var(--s3);
+  width: 9.5em;
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+
+.field input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* ----- buttons ----- */
+
+.btn {
+  appearance: none;
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: .005em;
+  border-radius: var(--r-sm);
+  padding: var(--s3) var(--s5);
+  cursor: pointer;
+  transition: transform var(--dur) var(--ease),
+              background var(--dur) var(--ease),
+              border-color var(--dur) var(--ease),
+              box-shadow var(--dur) var(--ease),
+              color var(--dur) var(--ease),
+              opacity var(--dur) var(--ease);
+}
+
+.btn:active { transform: translateY(1px); }
+
+.btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.btn-primary {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: #ffffff;
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-ink);
+  border-color: var(--accent-ink);
+}
+
+.btn-primary:disabled {
+  background: var(--muted);
+  border-color: var(--muted);
+  opacity: .35;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.btn-ghost {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+}
+
+.btn-ghost:hover {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+
+/* blueprint: buttons as mono technical controls */
+:root[data-theme="blueprint"] .btn {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.upload-status {
+  margin: var(--s4) 0 0;
+  min-height: 1.4em;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+/* main.js sets is-warn / is-ok (and is-error is kept for safety) */
+.upload-status.is-error,
+.upload-status.is-warn { color: var(--warn); }
+.upload-status.is-ok    { color: var(--ok); }
+
+/* ============================== Report layout ============================== */
+
+.report {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s6);
+}
+
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+}
+
+/* ============================== Operator view ============================== */
+
+#operator-view {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: var(--s5);
+  align-items: stretch;
+}
+
+/* ----- status card ----- */
+
+.status-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding-left: calc(var(--s5) + 6px);
+  overflow: hidden;
+}
+
+.status-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 6px;
+  background: var(--sev, var(--line-strong));
+}
+
+/* blueprint: corner crop-marks on the instrument tiles (status + live) */
+:root[data-theme="blueprint"] .status-card,
+:root[data-theme="blueprint"] .live-tile {
+  background-image:
+    linear-gradient(var(--tick), var(--tick)),
+    linear-gradient(var(--tick), var(--tick)),
+    linear-gradient(var(--tick), var(--tick)),
+    linear-gradient(var(--tick), var(--tick));
+  background-repeat: no-repeat;
+  background-size: 11px 1.5px, 1.5px 11px, 11px 1.5px, 1.5px 11px;
+  background-position:
+    right 7px top 7px, right 7px top 7px,
+    left 7px bottom 7px, left 7px bottom 7px;
+}
+
+.status-badge {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--sev, var(--muted));
+  background: var(--sev-soft, var(--surface-2));
+  border: 1px solid var(--sev, var(--line));
+  border-radius: var(--r-pill);
+  padding: var(--s1) var(--s4);
+}
+
+.status-badge::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sev, var(--muted));
+  box-shadow: 0 0 0 3px var(--sev-soft, transparent);
+}
+
+.status-state {
+  margin: var(--s2) 0 0;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.status-action {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  max-width: 56ch;
+}
+
+/* ----- metric card / health ring ----- */
+
+.metric-card {
+  display: flex;
+  align-items: center;
+  gap: var(--s6);
+}
+
+.health-ring {
+  --pct: 0;
+  --ring-size: 132px;
+  --ring-thickness: 12px;
+  position: relative;
+  flex: none;
+  width: var(--ring-size);
+  height: var(--ring-size);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle, var(--surface) 0 calc(50% - var(--ring-thickness)), transparent calc(50% - var(--ring-thickness) + 1px)),
+    conic-gradient(var(--sev, var(--accent)) calc(var(--pct) * 1%), var(--line) 0);
+  transition: --pct var(--dur) var(--ease);
+}
+
+@property --pct {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+.health-ring::after {
+  content: "";
+  position: absolute;
+  inset: var(--ring-thickness);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: inset 0 1px 3px rgba(15, 27, 45, .06);
+}
+
+.health-value,
+.health-label {
+  position: relative;
+  z-index: 1;
+}
+
+.health-value {
+  position: absolute;
+  font-family: var(--mono);
+  font-size: var(--fs-2xl);
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, calc(-50% - 0.55em));
+}
+
+.health-label {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, calc(-50% + 0.85em));
+  font-size: var(--fs-xs);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.metric-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.iso-pill {
+  align-self: flex-start;
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: .06em;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: var(--r-pill);
+  padding: var(--s1) var(--s4);
+}
+
+.shaft-meta {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.shaft-meta strong {
+  color: var(--ink);
+  font-weight: 600;
+  font-family: var(--mono);
+}
+
+/* ============================== Expert view ============================== */
+
+.grid-charts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s5);
+}
+
+.chart-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.chart {
+  min-height: 260px;
+  flex: 1;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.grid-detail {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: var(--s5);
+  align-items: start;
+}
+
+/* ----- matched fault frequency table ----- */
+
+.matched-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.matched-table th,
+.matched-table td {
+  text-align: left;
+  padding: var(--s3) var(--s3);
+  border-bottom: 1px solid var(--line);
+}
+
+.matched-table th {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.matched-table td:not(:first-child),
+.matched-table th:not(:first-child) {
+  font-family: var(--mono);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.matched-table tbody tr:nth-child(even) {
+  background: var(--surface-2);
+}
+
+.matched-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.matched-table tbody tr:hover {
+  background: var(--accent-soft);
+}
+
+/* blueprint: ruled-paper feel - dotted row separators */
+:root[data-theme="blueprint"] .matched-table th,
+:root[data-theme="blueprint"] .matched-table td {
+  border-bottom-style: dotted;
+  border-bottom-color: var(--leader);
+}
+
+/* ----- findings list ----- */
+
+.findings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.findings li {
+  position: relative;
+  padding-left: var(--s5);
+  font-size: var(--fs-sm);
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.findings li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.55em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* blueprint: findings markers as small squares (drafting nodes) */
+:root[data-theme="blueprint"] .findings li::before {
+  border-radius: 1px;
+}
+
+/* ----- fault family chips (render.js emits .family-chip > .family-name /
+   .family-status / .family-counts, with .is-confirmed when confirmed) ----- */
+
+.families {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+
+.families > span:only-child {
+  /* the "no families" muted placeholder */
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.family-chip {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 8.5rem;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  padding: var(--s2) var(--s3);
+}
+
+.family-chip .family-name {
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: var(--ink);
+}
+
+.family-chip .family-status {
+  font-weight: 600;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  font-size: 0.7rem;
+}
+
+.family-chip .family-counts {
+  font-family: var(--mono);
+  color: var(--muted);
+}
+
+.family-chip.is-confirmed {
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.family-chip.is-confirmed .family-name { color: var(--accent-ink); }
+.family-chip.is-confirmed .family-status { color: var(--accent); }
+
+/* ============================== Advice card ============================== */
+
+.advice-card {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+:root[data-theme="blueprint"] .advice-card {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-sm), inset 0 0 0 1px rgba(255, 255, 255, .35);
+}
+
+.advice-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s4);
+  flex-wrap: wrap;
+}
+
+.advice-head .card-title { margin-bottom: 0; }
+
+.advice-backend {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  letter-spacing: .04em;
+  color: var(--accent-ink);
+  text-transform: uppercase;
+  opacity: .75;
+}
+
+.advice-text {
+  margin-top: var(--s3);
+  color: var(--ink);
+  font-size: var(--fs-md);
+  line-height: 1.65;
+  max-width: 76ch;
+}
+
+.advice-text p { margin: 0 0 var(--s3); }
+.advice-text p:last-child { margin-bottom: 0; }
+
+.advice-citations {
+  margin-top: var(--s4);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.cite-chip,
+.advice-citations .chip,
+.advice-citations span {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  color: var(--accent-ink);
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: var(--r-pill);
+  padding: var(--s1) var(--s3);
+  line-height: 1.4;
+}
+
+/* ============================== Footer ============================== */
+
+.app-footer {
+  width: 100%;
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: var(--s5);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  letter-spacing: .01em;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  flex-wrap: wrap;
+}
+
+.app-footer > span { min-width: 0; }
+
+:root[data-theme="blueprint"] .app-footer {
+  font-family: var(--mono);
+  letter-spacing: .02em;
+}
+
+/* ============================== Theme switcher (injected by theme.js) ====== */
+
+.theme-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-pill);
+}
+
+.theme-switch .ts-label {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 0 var(--s2) 0 var(--s3);
+}
+
+.theme-switch button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  padding: var(--s1) var(--s3);
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+
+.theme-switch button:hover { color: var(--ink); }
+
+.theme-switch button.is-active {
+  color: #ffffff;
+  background: var(--accent);
+}
+
+.theme-switch button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* ============================== Loading overlay ============================== */
+
+.loading {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s4);
+  background: var(--overlay-bg);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  letter-spacing: .02em;
+}
+
+:root[data-theme="blueprint"] .loading {
+  font-family: var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+.spinner {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid var(--line);
+  border-top-color: var(--accent);
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ============================== Reveal-on-load utility ============================== */
+/* anim.js toggles .is-revealed; CSS owns the transition so motion stays declarative. */
+
+.will-reveal {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+
+.will-reveal.is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ============================== Responsive ============================== */
+
+@media (max-width: 980px) {
+  #operator-view { grid-template-columns: 1fr; }
+  .grid-charts { grid-template-columns: 1fr; }
+  .grid-detail { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 720px) {
+  .app-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--s4);
+  }
+
+  .brand-sub { white-space: normal; }
+
+  .view-toggle { align-self: flex-start; }
+
+  .app-main { padding: var(--s5) var(--s4) var(--s6); }
+
+  .metric-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s5);
+  }
+
+  .upload-row { align-items: stretch; }
+
+  .upload-row .btn,
+  .upload-row .field { width: 100%; }
+
+  .field input { width: 100%; }
+}
+
+@media (max-width: 480px) {
+  .health-ring {
+    --ring-size: 112px;
+    --ring-thickness: 10px;
+  }
+
+  .health-value { font-size: var(--fs-xl); }
+}
+
+/* ============================== Reduced motion ============================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .will-reveal {
+    opacity: 1;
+    transform: none;
+  }
+}

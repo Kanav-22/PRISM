@@ -1,0 +1,200 @@
+/* ============================================================================
+   PRISM // showcase site -- ACCOUNT  (nav chip + sign-in / bearing-picker modal)
+   ----------------------------------------------------------------------------
+   Phosphor-instrument styling, tokens only (no raw hex). The nav chip shows the
+   signed-in user + their active bearing; the modal handles sign in / sign up and
+   the per-user bearing override. Visible focus rings, >=44px touch targets,
+   reduced-motion safe (no essential motion -- fades only, gated by tokens).
+   ========================================================================== */
+
+/* ---- nav account control (chip) ----------------------------------------- */
+.acct-chip {
+  flex: 0 0 auto;
+  display: inline-flex; align-items: center; gap: 0.5em;
+  min-height: 44px; padding: 0.4rem 0.75rem;
+  font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.04em;
+  color: var(--ink-dim);
+  background: var(--panel-2); border: 1px solid var(--line-2); border-radius: var(--r-pill);
+  white-space: nowrap; max-width: min(48vw, 320px);
+  transition: border-color var(--dur-2), color var(--dur-2), box-shadow var(--dur-2);
+}
+.acct-chip:hover { border-color: var(--signal); color: var(--ink); box-shadow: 0 0 0 1px var(--signal-soft); }
+.acct-chip__led {
+  flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--muted); box-shadow: none;
+}
+.acct-chip.is-authed .acct-chip__led { background: var(--trace); box-shadow: 0 0 9px var(--trace-glow); }
+.acct-chip__name {
+  color: var(--ink); font-weight: 500;
+  overflow: hidden; text-overflow: ellipsis; max-width: 14ch;
+}
+.acct-chip__sep { color: var(--faint); }
+.acct-chip__bearing {
+  color: var(--signal); overflow: hidden; text-overflow: ellipsis; max-width: 16ch;
+}
+.acct-chip[hidden] { display: none; }
+
+/* ---- modal shell -------------------------------------------------------- */
+.acct-modal {
+  position: fixed; inset: 0; z-index: var(--z-toast);
+  display: flex; align-items: center; justify-content: center;
+  padding: var(--s4);
+}
+.acct-modal[hidden] { display: none; }
+
+.acct-modal__scrim {
+  position: absolute; inset: 0;
+  background: color-mix(in oklab, var(--bg) 78%, transparent);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  animation: acct-fade var(--dur-2) var(--ease-out);
+}
+.acct-modal__card {
+  position: relative; z-index: 1;
+  width: 100%; max-width: 440px; max-height: calc(100dvh - 2 * var(--s4));
+  overflow-y: auto;
+  background: var(--panel); border: 1px solid var(--line-2);
+  border-radius: var(--r-md); box-shadow: var(--shadow-lg);
+  padding: var(--s5);
+  animation: acct-rise var(--dur-2) var(--ease-out);
+}
+
+@keyframes acct-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes acct-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .acct-modal__scrim, .acct-modal__card { animation: none; }
+}
+
+.acct-modal__head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3);
+  margin-bottom: var(--s4);
+}
+.acct-modal__title {
+  font-size: var(--fs-xl); letter-spacing: -0.02em; color: var(--ink);
+}
+.acct-modal__close {
+  flex: 0 0 auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; margin: -0.5rem -0.5rem 0 0;
+  font-family: var(--font-mono); font-size: var(--fs-md); text-transform: lowercase;
+  color: var(--ink-dim); border-radius: var(--r-sm);
+  transition: color var(--dur-2), background var(--dur-2);
+}
+.acct-modal__close:hover { color: var(--crit); background: var(--crit-soft); }
+
+/* ---- intro + form ------------------------------------------------------- */
+.acct-intro { font-size: var(--fs-sm); margin-bottom: var(--s4); }
+.acct-form { display: flex; flex-direction: column; gap: var(--s3); }
+
+/* segmented toggle (sign in / sign up) */
+.acct-seg {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 2px;
+  padding: 3px; background: var(--panel-2);
+  border: 1px solid var(--line-2); border-radius: var(--r-sm);
+  margin-bottom: var(--s2);
+}
+.acct-seg__btn {
+  min-height: 40px;
+  font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--ink-dim);
+  border-radius: var(--r-xs);
+  transition: color var(--dur-1), background var(--dur-1);
+}
+.acct-seg__btn:hover { color: var(--ink); }
+.acct-seg__btn.is-on { color: var(--bg); background: var(--signal); font-weight: 600; }
+
+/* fields */
+.acct-field { display: flex; flex-direction: column; gap: 0.35rem; }
+.acct-field[hidden] { display: none; }
+.acct-field__label {
+  font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--muted);
+}
+.acct-input, .acct-select {
+  width: 100%; min-height: 44px; padding: 0.55rem 0.7rem;
+  font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--ink);
+  background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--r-sm);
+  transition: border-color var(--dur-2), box-shadow var(--dur-2);
+}
+.acct-input::placeholder { color: var(--faint); }
+.acct-input:hover, .acct-select:hover { border-color: var(--line-3); }
+.acct-input:focus, .acct-select:focus {
+  outline: none; border-color: var(--signal);
+  box-shadow: 0 0 0 1px var(--signal), 0 0 0 4px var(--signal-soft);
+}
+.acct-select {
+  appearance: none; -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink-dim) 50%),
+                    linear-gradient(135deg, var(--ink-dim) 50%, transparent 50%);
+  background-position: right 1.05rem center, right 0.8rem center;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat; padding-right: 2rem;
+}
+.acct-select option { background: var(--panel); color: var(--ink); }
+
+/* submit / action buttons span the card */
+.acct-submit, .acct-save, .acct-logout { width: 100%; justify-content: center; }
+.acct-submit { margin-top: var(--s2); }
+.is-busy { opacity: 0.6; cursor: progress; }
+
+/* ---- logged-in: active bearing readout ---------------------------------- */
+.acct-greet { font-size: var(--fs-xs); margin-bottom: var(--s4); }
+.acct-active {
+  padding: var(--s3) var(--s4);
+  background: var(--panel-2); border: 1px solid var(--line-2);
+  border-left: 2px solid var(--trace); border-radius: var(--r-sm);
+  margin-bottom: var(--s4);
+}
+.acct-active__label { display: block; margin-bottom: 0.25rem; color: var(--trace-dim); }
+.acct-active__part {
+  font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 700;
+  letter-spacing: -0.01em; color: var(--trace); margin-bottom: var(--s2);
+}
+.acct-active__part.is-empty { color: var(--muted); font-style: italic; }
+.acct-active__geom { margin-top: 0.25rem; }
+.acct-active__geom dt { color: var(--muted); }
+.acct-active__geom dd { color: var(--ink-dim); }
+
+/* ---- logged-in: picker -------------------------------------------------- */
+.acct-pick { display: flex; flex-direction: column; gap: var(--s3); }
+.acct-custom {
+  display: flex; flex-direction: column; gap: var(--s3);
+  padding: var(--s3); margin-top: 0.25rem;
+  background: var(--bg-2); border: 1px dashed var(--line-2); border-radius: var(--r-sm);
+}
+.acct-custom[hidden] { display: none; }
+.acct-custom__grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3);
+}
+
+.acct-save { margin-top: var(--s1); }
+
+.acct-foot {
+  margin-top: var(--s5); padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+}
+
+/* ---- inline status lines ------------------------------------------------ */
+.acct-line {
+  font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.02em;
+  padding: 0.5rem 0.65rem; border-radius: var(--r-sm);
+}
+.acct-line[hidden] { display: none; }
+.acct-line--err { color: var(--crit); background: var(--crit-soft); border: 1px solid var(--crit); }
+.acct-line--ok { color: var(--ok); background: var(--ok-soft); border: 1px solid var(--ok); }
+
+/* prevent body scroll-jank behind the modal */
+body.acct-open { overflow: hidden; }
+
+/* ---- responsive --------------------------------------------------------- */
+@media (max-width: 480px) {
+  .acct-modal { padding: var(--s2); align-items: stretch; }
+  .acct-modal__card { max-width: 100%; max-height: 100dvh; padding: var(--s4); border-radius: var(--r-md); }
+  .acct-custom__grid { grid-template-columns: 1fr; }
+  .acct-chip__name { max-width: 9ch; }
+  .acct-chip__bearing { max-width: 10ch; }
+}
+
+/* keep the chip usable on the narrow nav where text links collapse */
+@media (max-width: 760px) {
+  .acct-chip { max-width: 60vw; }
+}

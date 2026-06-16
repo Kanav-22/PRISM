@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# PRISM data & artifacts (large / generated — keep dirs via .gitkeep)
+data/cwru/*.mat
+data/zht1_raw/**/*.txt
+data/zht1_processed/*.npy
+data/zht1_incoming/*.txt
+data/zht1_incoming/*.processed
+data/*.db
+# root-level raw OROS recording trees (GBs; users upload their own).
+# NOTE: do not blanket-ignore *.txt -- requirements.txt must stay tracked.
+/defective/
+/healthy/
+model/saved/*.pth
+model/saved/*.onnx
+rag/chroma_db/
+logs/*.csv
+
+# Secrets - never commit the real .env (the .env.example template is fine)
+.env
+
+# OS / editor
+.DS_Store
+Thumbs.db
+
+# scratch / QA harnesses + screenshots (NOT part of the product)
+.tmp_qa/
+*.bak
+*.bak_*
+# local DB backups/snapshots (cloud uses Supabase; never ship these)
+*.db.bak*
+
+# node / archived React console build (the product is the zero-build website/)
+node_modules/
+app/console/node_modules/
+app/console/dist/
+
+# local SQLite stores (the cloud deploy uses Supabase/Postgres)
+*.sqlite
+*.sqlite3
+storage/*.db
+
+# agent/session local state
+.claude/
+# NOTE: model/saved/*.pt (1.6 MB checkpoints) ARE committed on purpose -- the
+# model is mandatory in the deploy and the weights are tiny.

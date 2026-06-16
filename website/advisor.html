@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PRISM // Advisor</title>
+  <meta name="description" content="The PRISM advisor -- a retrieval-grounded chatbot for the ZHT1 rotor test bench. Ask about bearings, fault frequencies, the spectrums, ISO 20816 severity, the model and this rig. Every answer cites its sources; physics is ground truth.">
+  <meta name="theme-color" content="#04070a">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/chat.css">
+  <link rel="stylesheet" href="styles/advisor.css">
+  <link rel="stylesheet" href="styles/account.css">
+</head>
+<body>
+  <div class="field-bg" aria-hidden="true"></div>
+
+  <!-- ===================================================== nav -->
+  <header class="nav">
+    <a class="brand" href="index.html" aria-label="PRISM home">
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M6 22 L16 7 L26 22 Z" fill="none" stroke="#5ef2a6" stroke-width="1.6"/>
+        <path d="M16 16 L30 12" stroke="#ffb454" stroke-width="1.4"/>
+        <path d="M16 16 L30 16" stroke="#5ef2a6" stroke-width="1.4"/>
+        <path d="M16 16 L30 20" stroke="#6fd9ff" stroke-width="1.4"/>
+        <circle cx="16" cy="16" r="1.6" fill="#ffb454"/>
+      </svg>
+      <span>PRI<b>S</b>M</span>
+    </a>
+    <nav class="nav__links" aria-label="Primary">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="workbench.html">Workbench</a>
+      <a href="history.html">History</a>
+      <a href="advisor.html" aria-current="page">Advisor</a>
+      <a class="btn btn--solid nav__cta" href="workbench.html">Open the workbench <span class="arrow">-&gt;</span></a>
+    </nav>
+  </header>
+
+  <main class="wrap advisor-wrap">
+    <section class="advisor-head" data-reveal-group>
+      <p class="eyebrow" data-reveal>RAG ADVISOR</p>
+      <h1 class="h2 advisor-head__title" data-reveal>Ask the advisor.</h1>
+      <p class="lede" data-reveal>
+        A retrieval-grounded assistant for the ZHT1 rig. It answers from an indexed
+        knowledge base &mdash; bearing theory, fault frequencies, the spectrums, ISO&nbsp;20816,
+        the model and this machine &mdash; and <strong>cites its sources</strong>. Physics is
+        ground truth; it never invents numbers, and it says so when it does not know.
+      </p>
+    </section>
+
+    <section class="panel chat" data-reveal>
+      <div class="chat__log" id="chat-log" aria-live="polite" aria-label="Conversation"></div>
+
+      <div class="chat__suggest" id="chat-suggest">
+        <span class="chat__suggest-lbl mono">Try asking</span>
+        <div class="chat__chips">
+          <button class="chip" type="button">What is BPFO and how do you confirm an outer-race fault?</button>
+          <button class="chip" type="button">What does the Hilbert envelope spectrum show?</button>
+          <button class="chip" type="button">What model does PRISM use and how accurate is it?</button>
+          <button class="chip" type="button">What do the ISO 20816 A/B/C/D zones mean?</button>
+          <button class="chip" type="button">What bearing is on the ZHT1 rig and what is its geometry?</button>
+        </div>
+      </div>
+
+      <form class="chat__form" id="chat-form">
+        <input class="chat__input" id="chat-input" type="text" autocomplete="off"
+               placeholder="Ask about bearings, faults, the spectrums, ISO zones, the model..."
+               maxlength="1000" aria-label="Your question" required>
+        <button class="btn btn--solid chat__send" id="chat-send" type="submit">Send</button>
+      </form>
+      <p class="chat__note mono" id="chat-note">
+        Grounded in the PRISM knowledge base &middot; every answer cites its sources.
+      </p>
+      <span class="panel__corner panel__corner--tl"></span><span class="panel__corner panel__corner--br"></span>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer__grid">
+      <div>
+        <a class="brand" href="index.html"><span>PRI<b>S</b>M</span></a>
+        <p class="fine">Physics-informed bearing &amp; rotor health monitoring &middot; ZHT1 rotor test bench.</p>
+      </div>
+      <div class="footer__links mono">
+        <a href="dashboard.html">Dashboard</a>
+        <a href="workbench.html">Workbench</a>
+        <a href="history.html">History</a>
+        <a href="advisor.html">Advisor</a>
+      </div>
+    </div>
+    <p class="fine footer__fine">Answers are retrieved from an indexed knowledge base and cite their sources.
+       The advisor confirms; <span class="mono">physics/fault_frequencies.py</span> is the source of truth.
+       &copy; <span data-year>2026</span></p>
+  </footer>
+
+  <script src="js/lib/reveal.js"></script>
+  <script src="js/lib/api.js"></script>
+  <script src="js/lib/auth.js"></script>
+  <script src="js/account.js"></script>
+  <script src="js/lib/nav.js"></script>
+  <script src="js/lib/chat.js"></script>
+  <script src="js/advisor.js"></script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+PRISM SYSTEM OVERVIEW
+
+PRISM is a physics-informed bearing and rotor health-monitoring system for the ZHT1
+rotor test bench. Its guiding rule: physics is ground truth, and the machine-learning
+model only confirms. When the model and the physics disagree, physics wins and the
+disagreement is surfaced to the operator, never hidden. Every chart PRISM draws is real
+measured data run through the actual signal-processing pipeline; nothing is fabricated.
+
+THE ZHT1 RIG AND DATA ACQUISITION
+The ZHT1 is a rotor test bench instrumented with accelerometers and proximity (displacement)
+probes. Vibration is captured by an OROS data-acquisition system and exported as .txt
+recordings. The accelerometer sampling rate is 51.2 kHz, which resolves bearing-fault
+content well into the kHz range where impact-excited resonances live. Each recording is a
+short snapshot (about 10-15 seconds) at a known shaft speed (rpm) and load. PRISM reads the
+true sampling frequency from the file header but counts the actual data rows for the sample
+count and duration, because the header's expected point count is often wrong.
+
+BEARING GEOMETRY
+The test bearing is an SKF 6203 deep-groove ball bearing. Confirmed geometry: number of
+balls Nb = 8, ball diameter Bd = 6.747 mm, pitch diameter Pd = 28.5 mm, contact angle
+theta = 0 degrees. These dimensions, with the shaft speed, set the characteristic fault
+frequencies. The single source of truth for the fault-frequency math is
+physics/fault_frequencies.py; everything else imports from it.
+
+FAULT FAMILIES AND THEIR FREQUENCIES
+A localized bearing defect produces periodic impacts at a characteristic frequency that
+depends on which surface is damaged:
+- BPFO (Ball Pass Frequency, Outer race): impacts as balls roll over an outer-race defect.
+- BPFI (Ball Pass Frequency, Inner race): inner-race defect; modulated by shaft rotation.
+- BSF (Ball Spin Frequency): a defect on a rolling element (ball) itself.
+- FTF (Fundamental Train Frequency): the cage rotation rate; cage faults and modulation.
+At 1500 rpm (shaft rate fr = 25 Hz) the SKF 6203 orders give approximately BPFO = 76.3 Hz,
+BPFI = 123.7 Hz, FTF = 9.5 Hz, and BSF = 49.8 Hz. These scale linearly with rpm. A fault is
+confirmed only when its comb appears in the envelope spectrum above the noise floor with
+sufficient modulation depth, not merely because a peak lands near the expected frequency.
+
+THE SIGNAL-PROCESSING INSTRUMENTS (WHAT EACH GRAPH SHOWS)
+- Raw waveform: the time-domain acceleration. Impulsiveness (high crest factor / kurtosis)
+  hints at localized impacts.
+- FFT spectrum: amplitude versus frequency. Shows the shaft 1X and its harmonics; fault
+  lines from physics/fault_frequencies.py are overlaid so you can see if energy sits on a
+  fault order.
+- Hilbert envelope spectrum: the demodulated envelope of a band-limited signal. This is the
+  primary bearing-fault detector: a repeating impact train shows up as a comb at BPFO/BPFI/
+  BSF/FTF in the envelope even when it is invisible in the raw FFT.
+- Shaft orbit: displacement probe 1 against probe 2 (a Lissajous figure) over several revs;
+  reveals shaft motion, unbalance, misalignment, and rub.
+- STFT spectrogram: how the spectrum evolves over time (time x frequency x magnitude);
+  exposes transients and speed changes.
+- Spectral kurtosis / kurtogram: finds the frequency band that is most impulsive, i.e. the
+  best band to demodulate for the envelope spectrum. PRISM uses the kurtogram-selected band.
+- Real cepstrum: the spectrum of the log spectrum; rahmonics mark periodic family spacing
+  and sidebands (useful for inner-race modulation and gear/harmonic families).
+- ISO 20816 severity: band-limited (10-1000 Hz) velocity RMS mapped to zones A/B/C/D. This
+  scores OVERALL vibration severity and is independent of which bearing-fault family is
+  confirmed; a machine can be in zone D from unbalance without any bearing fault.
+
+THE MODEL
+The classifier is a two-stage Transformer encoder. It is pretrained on the 48 kHz CWRU
+bearing dataset, then transfer-learned onto ZHT1 lab data. Architecture was chosen by an
+impartial benchmark (CNN, TCN, Transformer) under cross-condition leave-one-group-out
+validation, then frozen in config. On the ZHT1 transfer it reached a held-out macro-F1 of
+0.992 (leave-one-speed-out). The model proposes the fault class; it does not have authority.
+The four classes are normal, inner_race, outer_race, ball_fault.
+
+EXPLAINABILITY AND THE MODEL-VS-PHYSICS CHECK
+PRISM explains every model call: frequency-band occlusion and SHAP show which frequencies
+drove the prediction, a counterfactual shows the minimal change that would read healthy, and
+the headline agreement check compares the model's label against an independent envelope-
+spectrum physics diagnosis derived purely from geometry. The result is an explicit AGREE, or
+a surfaced DISAGREEMENT in which physics is the authority.
+
+HOW A DIAGNOSIS FLOWS
+A recording lands -> physics.diagnose runs (FFT, Hilbert envelope, orbit, ISO 20816, fault-
+frequency matching) and is the ground-truth verdict -> the RAG advisor turns those exact
+numbers into cited, standards-grounded advice -> the result is stored and streamed live to
+the console. The model and its explainability run alongside as an indicative confirmation.

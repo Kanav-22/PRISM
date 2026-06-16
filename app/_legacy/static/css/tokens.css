@@ -1,0 +1,145 @@
+/* tokens.css - PRISM_BEST design system (THEMED).
+   ---------------------------------------------------------------------------
+   The single source of visual truth. app.css, panels.css and the JS chart
+   modules read ONLY these custom properties, so the whole look is swappable by
+   changing one attribute on <html>:
+
+       <html data-theme="blueprint">   (default - engineering drafting look)
+       <html data-theme="clinical">    (the original clean clinical light look)
+
+   Architecture:
+     :root                      -> theme-AGNOSTIC tokens (type, spacing, motion).
+     :root, [data-theme=blueprint] -> the DEFAULT (blueprint) palette + surfaces.
+     [data-theme=clinical]      -> overrides back to the original clinical theme.
+
+   To add another theme later (e.g. a dark "control-room"), copy the clinical
+   block, rename the selector to [data-theme="console"], and retint the surface/
+   ink/accent/line/grid tokens. Nothing else has to change - charts.js reads the
+   same variables off document.documentElement at draw time. (theme.js re-draws
+   the Plotly charts on a live switch so they pick up the new colors.)
+   --------------------------------------------------------------------------- */
+
+:root {
+  /* ----- theme-agnostic: typography ----- */
+  --font:  "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono:  "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+  --fs-xs: 0.75rem; --fs-sm: 0.875rem; --fs-md: 1rem;
+  --fs-lg: 1.25rem; --fs-xl: 1.75rem; --fs-2xl: 2.5rem; --fs-3xl: 3.25rem;
+
+  /* ----- theme-agnostic: spacing scale ----- */
+  --s1: 0.25rem; --s2: 0.5rem; --s3: 0.75rem; --s4: 1rem;
+  --s5: 1.5rem;  --s6: 2rem;   --s7: 3rem;
+
+  /* ----- theme-agnostic: motion + layout width ----- */
+  --ease: cubic-bezier(.22,.61,.36,1);
+  --dur: 420ms;
+  --maxw: 1200px;
+}
+
+/* =========================================================================
+   DEFAULT THEME == BLUEPRINT  (engineering drafting paper)
+   Applies when data-theme is absent OR explicitly "blueprint".
+   ========================================================================= */
+:root,
+:root[data-theme="blueprint"] {
+  /* surfaces & ink (cool drafting paper, graphite ink) */
+  --bg:        #e7edf3;   /* page: pale blue-grey paper */
+  --surface:   #f6f9fc;   /* panels: near-white, sits above the grid */
+  --surface-2: #e4ebf3;   /* insets / table stripes / dropzone */
+  --ink:       #1a2736;   /* primary text: graphite navy */
+  --muted:     #5f7186;   /* secondary text */
+  --line:      #b7c6d8;   /* drafting hairline */
+  --line-strong:#8ca1b8;  /* major rules / frame edges */
+
+  /* brand / accent (drafting blue) */
+  --accent:      #2f5d96;
+  --accent-ink:  #1f4571;
+  --accent-soft: #dde8f5;
+
+  /* drafting grid (graph-paper background); tuned to be faint */
+  --grid:        rgba(31, 69, 113, 0.055);  /* fine lines */
+  --grid-major:  rgba(31, 69, 113, 0.10);   /* every Nth line */
+  --grid-size:   26px;                      /* fine cell */
+  --grid-major-size: 130px;                 /* major cell (5x) */
+  --rule:        var(--line-strong);        /* drafting rule / leader color */
+
+  /* surface helpers used by app.css (kept as tokens so themes can retint) */
+  --header-bg: rgba(243, 247, 251, 0.86);
+  --overlay-bg: rgba(231, 237, 243, 0.84);
+  --glow: transparent;                      /* no soft glow in blueprint */
+
+  /* status (severity) - tuned for paper */
+  --ok:    #1f8a4c;  --ok-soft:   #dff0e6;
+  --watch: #a9760a;  --watch-soft:#f5ecd5;
+  --warn:  #c1671a;  --warn-soft: #f6e4d4;
+  --crit:  #bf382b;  --crit-soft: #f6dedb;
+
+  /* radii: SHARP / technical (blueprint is precise rectangles) */
+  --r-sm: 2px; --r-md: 3px; --r-lg: 3px; --r-pill: 3px;
+
+  /* shadows: flat / printed (crisp 1px frames do the work, not elevation) */
+  --shadow-sm: 0 1px 0 rgba(26, 39, 56, .04);
+  --shadow-md: 0 1px 0 rgba(26, 39, 56, .05);
+  --shadow-lg: 0 2px 0 rgba(26, 39, 56, .06);
+
+  /* blueprint flourishes (gated motifs read these) */
+  --tick: var(--line-strong);   /* corner crop-mark color */
+  --leader: var(--line);        /* dotted-leader color */
+  color-scheme: light;
+}
+
+/* =========================================================================
+   CLINICAL THEME  (the ORIGINAL clean light look - flip back any time)
+   ========================================================================= */
+:root[data-theme="clinical"] {
+  --bg:        #f4f7fb;
+  --surface:   #ffffff;
+  --surface-2: #eef3f9;
+  --ink:       #0f1b2d;
+  --muted:     #5b6b80;
+  --line:      #dde6f1;
+  --line-strong:#c7d4e3;
+
+  --accent:      #0e7c86;   /* clinical teal */
+  --accent-ink:  #0a5b63;
+  --accent-soft: #e0f2f3;
+
+  /* no graph-paper grid in clinical -> make the grid invisible */
+  --grid:        transparent;
+  --grid-major:  transparent;
+  --grid-size:   26px;
+  --grid-major-size: 130px;
+  --rule:        var(--line-strong);
+
+  --header-bg:  rgba(255, 255, 255, 0.82);
+  --overlay-bg: rgba(244, 247, 251, 0.82);
+  --glow:       rgba(14, 124, 134, 0.07);   /* the original soft teal glow */
+
+  --ok:    #1f9d57;  --ok-soft:   #e4f6ec;
+  --watch: #c08a00;  --watch-soft:#fbf1d6;
+  --warn:  #d4781b;  --warn-soft: #fbeada;
+  --crit:  #d23b3b;  --crit-soft: #fbe3e3;
+
+  /* original soft, rounded geometry + real elevation */
+  --r-sm: 8px; --r-md: 14px; --r-lg: 20px; --r-pill: 999px;
+  --shadow-sm: 0 1px 2px rgba(15,27,45,.06), 0 1px 3px rgba(15,27,45,.05);
+  --shadow-md: 0 4px 16px rgba(15,27,45,.08), 0 2px 6px rgba(15,27,45,.05);
+  --shadow-lg: 0 12px 36px rgba(15,27,45,.12);
+
+  --tick: transparent;     /* clinical: no crop marks */
+  --leader: var(--line);
+  color-scheme: light;
+}
+
+/* status helper classes (severity color -> token) used across components */
+.sev-healthy, .sev-NORMAL     { --sev: var(--ok);    --sev-soft: var(--ok-soft); }
+.sev-watch,   .sev-MONITORING { --sev: var(--watch); --sev-soft: var(--watch-soft); }
+.sev-warning, .sev-WARNING    { --sev: var(--warn);  --sev-soft: var(--warn-soft); }
+.sev-critical,.sev-CRITICAL   { --sev: var(--crit);  --sev-soft: var(--crit-soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur: 0ms; }
+}
+
+/* the [hidden] attribute must always win over component display rules */
+[hidden] { display: none !important; }

@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PRISM — Every fault has a frequency</title>
+  <meta name="description"
+        content="PRISM: physics-informed bearing & rotor health monitoring for the ZHT1 test bench. Real spectra, real fault frequencies, verdicts you can audit.">
+  <meta name="theme-color" content="#06090f">
+  <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2306090f'/%3E%3Crect x='10.5' y='10.5' width='11' height='11' fill='none' stroke='%236ee7ff' stroke-width='2.4' transform='rotate(45 16 16)'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/landing/landing.css">
+  <script type="importmap">
+    {"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+  </script>
+</head>
+<body>
+
+  <!-- ====================================================== top nav -->
+  <header class="nav" id="nav">
+    <a class="nav__brand" href="#top" aria-label="PRISM home">
+      <span class="nav__mark" aria-hidden="true"></span>PRISM
+    </a>
+    <nav class="nav__links" aria-label="Sections">
+      <a href="#listen">Physics</a>
+      <a href="#decide">Verdicts</a>
+      <a href="#system">System</a>
+    </nav>
+    <a class="btn btn--solid nav__cta" href="/">Launch console</a>
+  </header>
+
+  <main id="top">
+
+    <!-- ==================================================== hero -->
+    <section class="hero" id="hero">
+      <canvas id="hero-canvas" aria-hidden="true"></canvas>
+      <div class="hero__scrim" aria-hidden="true"></div>
+      <div class="hero__inner">
+        <p class="hero__eyebrow mono" data-reveal>
+          ZHT1 ROTOR TEST BENCH <span class="dot" aria-hidden="true"></span> LIVE PHYSICS DIAGNOSTICS
+        </p>
+        <h1 class="hero__title">
+          <span class="line"><span>Every fault</span></span>
+          <span class="line"><span>has a frequency.</span></span>
+        </h1>
+        <p class="hero__sub" data-reveal>
+          PRISM listens to rotating machinery at 51,200 samples a second, matches what it
+          hears against bearing physics, and tells you what is failing &mdash; with the math
+          to prove it.
+        </p>
+        <div class="hero__cta" data-reveal>
+          <a class="btn btn--solid" href="/">Launch console</a>
+          <a class="btn btn--ghost" href="#listen">See the physics</a>
+        </div>
+      </div>
+      <div class="hero__stats mono" data-reveal>
+        <div class="stat"><b data-count="51.2" data-suffix=" kHz">0</b><span>sampling rate</span></div>
+        <div class="stat"><b data-count="5">0</b><span>fault families tracked</span></div>
+        <div class="stat"><b data-count="4">0</b><span>ISO 20816 zones</span></div>
+        <div class="stat"><b data-count="100" data-suffix="%">0</b><span>verdicts with evidence</span></div>
+      </div>
+      <div class="hero__scrollcue mono" aria-hidden="true">SCROLL<span class="cue-line"></span></div>
+    </section>
+
+    <!-- ============================================== 01 / LISTEN -->
+    <section class="story" id="listen">
+      <div class="story__head">
+        <p class="kicker mono" data-reveal>01 &mdash; LISTEN</p>
+        <h2 data-reveal>This is a real machine.</h2>
+        <p class="lede" data-reveal>
+          Raw acceleration from the ZHT1 bench at 1,500&nbsp;rpm &mdash; three revolutions of
+          the shaft, exactly as the accelerometer heard them. No synthetic curves anywhere
+          on this page.
+        </p>
+      </div>
+      <figure class="panel" data-reveal>
+        <canvas id="wave-canvas" class="panel__canvas" role="img"
+                aria-label="Raw vibration waveform from the ZHT1 bench"></canvas>
+        <figcaption class="panel__caption mono">
+          <span>healthy_1500r_load1.txt</span>
+          <span>acc &middot; 51,200 Hz &middot; 3 revs</span>
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- =========================================== 02 / TRANSFORM -->
+    <section class="story" id="transform">
+      <div class="story__head">
+        <p class="kicker mono" data-reveal>02 &mdash; TRANSFORM</p>
+        <h2 data-reveal>Geometry predicts the spectrum.</h2>
+        <p class="lede" data-reveal>
+          From four numbers &mdash; ball count, ball diameter, pitch diameter, contact angle
+          &mdash; bearing physics predicts exactly where each defect must appear. PRISM
+          computes those lines and goes looking.
+        </p>
+      </div>
+      <figure class="panel" data-reveal>
+        <div class="panel__plot">
+          <canvas id="spec-canvas" class="panel__canvas" role="img"
+                  aria-label="Vibration spectrum with theoretical fault frequencies marked"></canvas>
+          <div id="fault-lines" aria-hidden="true"></div>
+        </div>
+        <figcaption class="panel__caption mono">
+          <span>FFT &middot; 0&ndash;400 Hz</span>
+          <span>fault lines from physics/fault_frequencies.py</span>
+        </figcaption>
+      </figure>
+      <div class="formula mono" data-reveal>
+        BPFO = (N<sub>b</sub>/2) &middot; f<sub>r</sub> &middot; (1 &minus; (B<sub>d</sub>/P<sub>d</sub>)cos&theta;)
+        <span class="formula__note">one source of truth &mdash; every module imports it</span>
+      </div>
+    </section>
+
+    <!-- ============================================== 03 / DECIDE -->
+    <section class="story" id="decide">
+      <div class="story__head">
+        <p class="kicker mono" data-reveal>03 &mdash; DECIDE</p>
+        <h2 data-reveal>Physics is ground truth.<br>The model confirms.</h2>
+        <p class="lede" data-reveal>
+          A transformer pretrained on 48&nbsp;kHz bearing data reads the same signal
+          independently. When physics and model agree, you get a verdict. When they
+          disagree, <em>you see the disagreement</em> &mdash; it is surfaced, never hidden,
+          and the model never outvotes the physics.
+        </p>
+      </div>
+      <div class="verdict" data-reveal>
+        <div class="verdict__card">
+          <p class="verdict__src mono">PHYSICS &middot; envelope spectrum</p>
+          <p class="verdict__call">healthy</p>
+          <ul class="mono">
+            <li>1X @ 25.11 Hz &mdash; 0.4% off theory</li>
+            <li>no BPFO / BPFI comb above floor</li>
+            <li>ISO 20816 band RMS &rarr; zoned</li>
+          </ul>
+        </div>
+        <div class="verdict__badge" id="verdict-badge">
+          <span class="verdict__ring" aria-hidden="true"></span>
+          <span class="verdict__word mono">AGREE</span>
+        </div>
+        <div class="verdict__card">
+          <p class="verdict__src mono">MODEL &middot; transformer, indicative</p>
+          <p class="verdict__call">normal</p>
+          <ul class="mono">
+            <li>keys on 2.5&ndash;5 kHz resonance band</li>
+            <li>occlusion + SHAP + counterfactual</li>
+            <li>cross-condition validated, no leakage</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================= features -->
+    <section class="features" id="features">
+      <div class="story__head">
+        <p class="kicker mono" data-reveal>CAPABILITIES</p>
+        <h2 data-reveal>Built like an instrument,<br>not a black box.</h2>
+      </div>
+      <div class="features__grid">
+        <article class="card" data-reveal>
+          <h3>Envelope &amp; kurtogram</h3>
+          <p>Early bearing impacts hide inside high-frequency resonance. Hilbert envelopes
+             and spectral kurtosis find the band that rings and demodulate it.</p>
+        </article>
+        <article class="card" data-reveal>
+          <h3>ISO 20816 severity</h3>
+          <p>Band-limited velocity RMS scored against published zone boundaries.
+             A through D &mdash; standards, not vibes.</p>
+        </article>
+        <article class="card" data-reveal>
+          <h3>Explainable verdicts</h3>
+          <p>Frequency-band occlusion, Kernel SHAP and counterfactuals show which
+             frequencies drove every model call &mdash; and whether physics concurs.</p>
+        </article>
+        <article class="card" data-reveal>
+          <h3>Grounded advisor</h3>
+          <p>Retrieval over maintenance knowledge feeds live diagnosis numbers into
+             machine-specific advice. Every recommendation cites its source.</p>
+        </article>
+        <article class="card" data-reveal>
+          <h3>Live monitor</h3>
+          <p>Drop a recording in the watched folder; the verdict streams over WebSocket
+             to the console &mdash; tile, history and trend update in real time.</p>
+        </article>
+        <article class="card" data-reveal>
+          <h3>Honest validation</h3>
+          <p>Leave-one-condition-out splits: evaluated at speeds and loads it never
+             trained on. Never a random split, never inflated accuracy.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================================================= pipeline -->
+    <section class="pipeline" id="system">
+      <div class="story__head">
+        <p class="kicker mono" data-reveal>THE SYSTEM</p>
+        <h2 data-reveal>Signal in. Evidence out.</h2>
+      </div>
+      <ol class="pipeline__rail" id="pipeline-rail">
+        <li class="pipe" data-reveal><b class="mono">ingestion/</b><span>OROS capture, trusted by row count &mdash; never by header</span></li>
+        <li class="pipe" data-reveal><b class="mono">physics/</b><span>fault frequencies, spectrum, orbit, ISO &mdash; ground truth</span></li>
+        <li class="pipe" data-reveal><b class="mono">model/</b><span>CWRU-pretrained transformer, transferred to the bench</span></li>
+        <li class="pipe" data-reveal><b class="mono">xai/</b><span>agreement check &mdash; disagreement surfaced, never hidden</span></li>
+        <li class="pipe" data-reveal><b class="mono">rag/</b><span>cited, machine-specific maintenance advice</span></li>
+        <li class="pipe" data-reveal><b class="mono">api/</b><span>FastAPI + WebSocket &mdash; the live console</span></li>
+      </ol>
+    </section>
+
+    <!-- ====================================================== CTA -->
+    <section class="outro">
+      <canvas id="orbit-canvas" aria-hidden="true"></canvas>
+      <div class="outro__inner">
+        <h2 data-reveal>The bench is live.</h2>
+        <p class="lede" data-reveal>Upload a recording, watch the physics work, read the evidence.</p>
+        <a class="btn btn--solid btn--lg" href="/" data-reveal>Launch console</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p class="mono">PRISM &mdash; physics-informed health monitoring &middot; ZHT1 rotor test bench</p>
+    <p class="footer__fine">Bearing geometry currently estimated, pending serial confirmation.
+       Fault lines recompute from config the moment it is confirmed &mdash; one source of truth:
+       <span class="mono">physics/fault_frequencies.py</span>.</p>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="/static/landing/data.js"></script>
+  <script src="/static/landing/landing.js" defer></script>
+  <script type="module" src="/static/landing/scene.js"></script>
+</body>
+</html>

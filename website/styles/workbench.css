@@ -1,0 +1,258 @@
+/* ============================================================================
+   workbench.css -- PRISM workbench: a live-only instrument board. The stage is
+   a responsive CSS grid of instrument panels; upload a recording and every
+   panel fills with real physics results. Phosphor-instrument identity, tokens
+   only.
+   ========================================================================== */
+
+/* ---- compact page header ------------------------------------------------- */
+.wb-header { position: relative; z-index: var(--z-base);
+  padding-block: clamp(2rem, 5vw, 3.5rem) var(--s5); }
+.wb-header__bar { display: flex; flex-wrap: wrap; align-items: flex-end;
+  justify-content: space-between; gap: var(--s5); }
+.wb-header__copy { max-width: 56ch; min-width: 0; }
+.wb-header__copy .eyebrow { display: block; margin-bottom: var(--s2); }
+.wb-header__copy .h2 { margin-bottom: var(--s3); }
+.wb-header__copy .lede { font-size: var(--fs-md); }
+
+/* segmented label (used by the rpm control) */
+.wb-seg__lbl { font-size: var(--fs-2xs); letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--muted); padding: 0 0.5em 0 0.35em; }
+
+/* ---- live analyze control row ------------------------------------------- */
+.wb-live { margin-top: var(--s4); }
+.wb-live__controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
+/* file picker styled as a button; the native input is visually hidden but
+   focusable via the label, keeping keyboard + 44px target intact */
+.wb-live__file { position: relative; cursor: pointer; overflow: hidden; }
+.wb-live__file-input { position: absolute; inset: 0; opacity: 0; cursor: pointer;
+  width: 100%; height: 100%; }
+.wb-live__file:focus-within { border-color: var(--signal); box-shadow: 0 0 0 1px var(--signal-soft); }
+.wb-live__file-txt { max-width: 24ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-live__rpm { display: inline-flex; align-items: center; gap: 0.5em;
+  border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 0 0.6em;
+  background: var(--panel); min-height: 44px; }
+.wb-live__rpm-input { background: transparent; border: 0; color: var(--ink);
+  font-size: var(--fs-sm); min-height: 42px; width: 17ch; padding: 0; }
+.wb-live__rpm-input::placeholder { color: var(--faint); }
+.wb-live__rpm-input:focus-visible { outline: none; }
+.wb-live__rpm:focus-within { border-color: var(--signal); box-shadow: 0 0 0 1px var(--signal-soft); }
+.wb-live__status { margin-top: var(--s3); font-size: var(--fs-2xs); letter-spacing: 0.04em;
+  color: var(--muted); }
+.wb-live__status.is-error { color: var(--crit); }
+.wb-live__status.is-busy { color: var(--signal); }
+
+/* live placeholder for panels without live data yet */
+.wb-live-ph { display: flex; align-items: center; justify-content: center; text-align: center;
+  flex: 1 1 auto; min-height: 160px; padding: var(--s4); min-width: 0;
+  font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: 0.06em;
+  color: var(--faint); line-height: 1.6; overflow-wrap: anywhere; }
+
+/* ===========================================================================
+   MODEL HEADLINE -- the lead card. The model leads; physics is the authority
+   beside it. Accent border/glow uses --ion (model), agreement uses physics
+   severity colours. Tokens only.
+   ========================================================================= */
+.wb-model {
+  position: relative; z-index: var(--z-base);
+  margin: var(--s5) var(--gutter) var(--s4);
+  padding: clamp(1.1rem, 3vw, 1.8rem);
+  border: 1px solid var(--ion); border-radius: var(--r-md);
+  background:
+    radial-gradient(120% 120% at 0% 0%, var(--ion-soft), transparent 60%),
+    var(--panel);
+  box-shadow: 0 0 0 1px var(--ion-soft), 0 18px 50px rgba(0,0,0,.5);
+  min-width: 0;
+}
+.wb-model__inner { display: flex; flex-wrap: wrap; gap: var(--s5);
+  align-items: flex-start; justify-content: space-between; }
+.wb-model__lead { flex: 1 1 280px; min-width: 0; }
+.wb-model__ey { display: block; margin-bottom: var(--s2); color: var(--ion); }
+.wb-model__call { font-size: var(--fs-2xl); line-height: var(--lh-tight);
+  color: var(--ion); min-width: 0; overflow-wrap: anywhere; text-transform: none; }
+.wb-model__conf { margin-top: var(--s2); font-size: var(--fs-sm);
+  color: var(--ink-dim); letter-spacing: 0.04em; overflow-wrap: anywhere; }
+
+/* agreement chip -- physics is the authority, so it uses physics colours */
+.wb-model__agree { margin-top: var(--s3); min-width: 0; }
+.wb-model__agree .chip {
+  display: inline-flex; align-items: center; gap: 0.5em; max-width: 100%;
+  font-family: var(--font-mono); font-size: var(--fs-2xs); font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 0.4em 0.8em; border-radius: var(--r-pill);
+  border: 1px solid var(--line-2); min-width: 0; overflow-wrap: anywhere;
+}
+.wb-model__agree .chip .led { width: 7px; height: 7px; border-radius: 50%;
+  flex: 0 0 auto; }
+.wb-model__agree .chip.is-agree { color: var(--ok); border-color: var(--ok);
+  background: var(--ok-soft); }
+.wb-model__agree .chip.is-agree .led { background: var(--ok); box-shadow: 0 0 10px var(--trace-glow); }
+.wb-model__agree .chip.is-disagree { color: var(--crit); border-color: var(--crit);
+  background: var(--crit-soft); }
+.wb-model__agree .chip.is-disagree .led { background: var(--crit); }
+
+/* probability bars (HTML/CSS, not canvas) */
+.wb-model__probs { flex: 1 1 300px; min-width: 0;
+  display: flex; flex-direction: column; gap: var(--s2);
+  padding-top: var(--s2); }
+.wb-prob { display: grid; grid-template-columns: 9ch 1fr 4.5ch; align-items: center;
+  gap: 0.6rem; min-width: 0; }
+.wb-prob__lbl { font-family: var(--font-mono); font-size: var(--fs-2xs);
+  letter-spacing: 0.04em; color: var(--muted); min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-prob__track { position: relative; height: 8px; border-radius: var(--r-pill);
+  background: var(--panel-3); overflow: hidden; min-width: 0; }
+.wb-prob__fill { position: absolute; inset: 0 auto 0 0; height: 100%;
+  border-radius: var(--r-pill); background: var(--muted);
+  transition: width var(--dur-3) var(--ease-out); }
+.wb-prob__val { font-family: var(--font-mono); font-size: var(--fs-2xs);
+  color: var(--ink-dim); text-align: right; font-variant-numeric: tabular-nums; }
+.wb-prob.is-top .wb-prob__lbl { color: var(--ink); }
+.wb-prob.is-top .wb-prob__fill { background: var(--ion); box-shadow: 0 0 10px var(--ion-soft); }
+.wb-prob.is-top .wb-prob__val { color: var(--ion); font-weight: 600; }
+
+/* readable XAI "why" block */
+.wb-model__why { margin-top: var(--s4); padding-top: var(--s4);
+  border-top: 1px solid var(--line); min-width: 0; }
+.wb-model__why p { font-size: var(--fs-sm); color: var(--ink-dim);
+  line-height: var(--lh-body); margin-bottom: var(--s2); overflow-wrap: anywhere; }
+.wb-model__why p:last-child { margin-bottom: 0; }
+.wb-model__bands, .wb-model__cf, .wb-model__note {
+  margin-top: var(--s3); font-size: var(--fs-2xs); letter-spacing: 0.03em;
+  color: var(--muted); overflow-wrap: anywhere; min-width: 0; }
+.wb-model__note { padding-top: var(--s3); border-top: 1px solid var(--line);
+  color: var(--faint); }
+.wb-model__bands b, .wb-model__cf b { color: var(--ion); font-weight: 500; }
+.wb-model.is-unavailable { border-color: var(--line-2); box-shadow: var(--shadow-md); }
+
+/* ===========================================================================
+   SEVERITY -- shown only when a fault is confirmed. Level drives the accent.
+   ========================================================================= */
+.wb-severity {
+  position: relative; z-index: var(--z-base);
+  margin: 0 var(--gutter) var(--s5); padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--sev, var(--watch)); border-left-width: 3px;
+  border-radius: var(--r-md);
+  background: linear-gradient(90deg, var(--sev-soft, var(--watch-soft)), transparent 60%), var(--panel);
+  min-width: 0;
+}
+.wb-severity.is-watch { --sev: var(--watch); --sev-soft: var(--watch-soft); }
+.wb-severity.is-warning { --sev: var(--warn); --sev-soft: var(--warn-soft); }
+.wb-severity.is-critical { --sev: var(--crit); --sev-soft: var(--crit-soft); }
+.wb-severity__head { display: flex; flex-wrap: wrap; align-items: center;
+  gap: var(--s3); margin-bottom: var(--s4); min-width: 0; }
+.wb-sev__level {
+  font-family: var(--font-mono); font-size: var(--fs-2xs); font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--sev, var(--watch));
+  padding: 0.35em 0.8em; border: 1px solid var(--sev, var(--watch));
+  border-radius: var(--r-pill); background: var(--sev-soft, var(--watch-soft));
+  min-width: 0; overflow-wrap: anywhere; }
+.wb-sev__grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.6rem 1.2rem; min-width: 0; }
+.wb-sev__grid dt { color: var(--muted); letter-spacing: 0.06em; min-width: 0;
+  overflow-wrap: anywhere; }
+.wb-sev__grid dd { color: var(--ink); text-align: left; min-width: 0;
+  overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.wb-sev__cap { margin-top: var(--s4); padding-top: var(--s3);
+  border-top: 1px solid var(--line); font-size: var(--fs-2xs);
+  color: var(--faint); letter-spacing: 0.03em; line-height: 1.6;
+  overflow-wrap: anywhere; }
+
+/* ---- physics section heading above the stage ---------------------------- */
+.wb-stage-head { position: relative; z-index: var(--z-base);
+  margin: var(--s6) var(--gutter) 0; min-width: 0; }
+.wb-stage-head .eyebrow { display: block; margin-bottom: var(--s2); }
+
+/* ===========================================================================
+   THE STAGE -- responsive CSS grid of instrument panels.
+   auto-fill collapses to a single column on narrow viewports (no media query
+   needed). A subtle dotted-grid backdrop keeps the instrument-board identity.
+   ========================================================================= */
+.wb-stage {
+  position: relative; z-index: var(--z-base);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: var(--s4);
+  align-items: stretch;
+  padding: var(--s4);
+  margin: var(--s4) var(--gutter) var(--s8);
+  border: 1px solid var(--line-2); border-radius: var(--r-md);
+  background:
+    radial-gradient(120% 90% at 100% 0%, var(--signal-soft), transparent 55%),
+    radial-gradient(90% 80% at 0% 100%, var(--trace-soft), transparent 55%),
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(var(--grid-major) 1px, transparent 1px) 0 0 / 144px 144px,
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px) 0 0 / 144px 144px,
+    var(--grid-bg);
+}
+
+/* ---- the instrument panels (normal grid items) -------------------------- */
+.wb-panel {
+  background: var(--panel); box-shadow: var(--shadow-md);
+  display: flex; flex-direction: column;
+  min-height: 300px; min-width: 0; overflow: hidden;
+}
+.wb-panel .panel__head { flex: 0 0 auto; min-width: 0; }
+.wb-panel .panel__title { min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; }
+.wb-panel .panel__body { flex: 1 1 auto; min-height: 0; min-width: 0;
+  display: flex; flex-direction: column; }
+
+/* ---- charts inside panels ----------------------------------------------- */
+/* flex-grow so the canvas fills the panel's grid cell; the min-height reserves
+   space so charts always read a real clientHeight (no zero-size canvas). */
+.wb-chart { width: 100%; flex: 1 1 auto; min-height: 200px; }
+.wb-chart--gauge { flex: 0 0 auto; min-height: 96px; }
+
+/* ---- orbit must fit: square canvas, centered, fully visible -------------- */
+.wb-panel--orbit .panel__body { align-items: center; justify-content: center; }
+.wb-chart--square {
+  flex: 0 0 auto;
+  aspect-ratio: 1 / 1;
+  width: auto; height: auto;
+  max-width: 100%; max-height: 260px;
+  min-height: 0;
+  margin: 0 auto;
+}
+
+/* ---- iso note ------------------------------------------------------------ */
+.wb-iso__note { margin-top: 0.4rem; font-size: var(--fs-2xs); color: var(--muted);
+  letter-spacing: 0.04em; overflow-wrap: anywhere; }
+
+/* ---- fault-frequency readout panel -------------------------------------- */
+.wb-faults { gap: 0.32rem 0.9rem; min-width: 0; }
+.wb-faults dt { color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+.wb-faults dt .wb-faults__sw { display: inline-block; width: 8px; height: 8px;
+  border-radius: 2px; margin-right: 0.5em; vertical-align: middle; }
+.wb-faults dd { color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+.wb-faults__src { margin-top: 0.7rem; padding-top: 0.6rem; border-top: 1px solid var(--line);
+  font-size: var(--fs-2xs); color: var(--faint); letter-spacing: 0.04em;
+  overflow-wrap: anywhere; }
+
+/* ---- verdict panel ------------------------------------------------------- */
+.wb-panel--verdict { --sev: var(--ok); }
+.wb-verdict__call { font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 600;
+  line-height: 1.1; text-transform: lowercase; color: var(--sev, var(--ok));
+  min-width: 0; overflow-wrap: anywhere; }
+.wb-verdict__sub { margin-top: 0.45rem; font-size: var(--fs-xs); letter-spacing: 0.04em;
+  color: var(--ink-dim); min-width: 0; overflow-wrap: anywhere; }
+.wb-verdict__grid { margin-top: 0.8rem; gap: 0.3rem 0.9rem; min-width: 0; }
+.wb-verdict__grid dt { color: var(--muted); min-width: 0; }
+.wb-verdict__grid dd { min-width: 0; overflow-wrap: anywhere; }
+.wb-verdict__grid dd .wb-zone { color: var(--sev, var(--ink)); font-weight: 600; }
+.wb-verdict__model { margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px solid var(--line);
+  font-size: var(--fs-2xs); color: var(--muted); letter-spacing: 0.04em;
+  overflow-wrap: anywhere; }
+.wb-verdict__model b { color: var(--ion); font-weight: 500; }
+
+/* verdict severity tint (set by JS via is-normal/is-watch/is-warning/is-critical) */
+.wb-panel--verdict.is-normal { --sev: var(--ok); }
+.wb-panel--verdict.is-watch { --sev: var(--watch); }
+.wb-panel--verdict.is-warning { --sev: var(--warn); }
+.wb-panel--verdict.is-critical { --sev: var(--crit); }
+
+/* ---- narrow-viewport header tweaks (grid itself is already responsive) --- */
+@media (max-width: 760px) {
+  .wb-header__bar { flex-direction: column; align-items: stretch; }
+}
