@@ -267,6 +267,7 @@ def api_chat(question: str = Body(...), history: list | None = Body(None),
 def health():
     cfg = load_config()
     from model.serving import resolve_serve_checkpoint
+    from api.source_state import active_source
     ckpt, stage = resolve_serve_checkpoint(cfg)
     import os
     storage_backend = (os.environ.get("PRISM_STORAGE_BACKEND")
@@ -276,7 +277,32 @@ def health():
             "model_stage": stage,
             "advisor_backend": cfg["rag"]["llm_backend"],
             "storage_backend": storage_backend,
+            "active_source": active_source(cfg),
             "classes": cfg["classes"]["names"]}
+
+
+@app.get("/api/source")
+def get_source():
+    """The live input source: which folder the watcher is consuming right now."""
+    from api.source_state import active_source, available_sources
+    cfg = load_config()
+    return {"active": active_source(cfg), "available": available_sources(cfg)}
+
+
+@app.post("/api/source")
+async def set_source(source: str = Body(..., embed=True)):
+    """Hard-switch the input source between the NVGate rig and the digital twin.
+    The watcher (re)binds to the chosen folder on its next scan; pre-existing
+    files in that folder are baseline-marked so only NEW readings are diagnosed.
+    Broadcasts the change so every connected dashboard reflects it."""
+    from api.source_state import active_source, available_sources, set_active_source
+    cfg = load_config()
+    try:
+        active = set_active_source(source, cfg)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    await manager.broadcast({"event": "source", "active": active})
+    return {"active": active, "available": available_sources(cfg)}
 
 
 @app.get("/config")

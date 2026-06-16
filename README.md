@@ -11,9 +11,9 @@ pinned: false
 # PRISM_BEST
 
 Physics-informed bearing & rotor health-monitoring system for the **ZHT1 rotor
-test bench**. One rule governs everything: **physics is ground truth; the model
-confirms.** When they disagree, physics wins and the disagreement is surfaced,
-never hidden.
+test bench**. Three **co-equal experts** diagnose every recording -- physics, the
+transformer model, and a DSP expert -- and a condition-aware gate weights them into
+one fused verdict. When they disagree, the disagreement is **surfaced, never hidden**.
 
 - Authoritative spec: [`docs/PROJECT_GUIDE.md`](docs/PROJECT_GUIDE.md)
 - Always-on rules for every contributor/agent: [`CLAUDE.md`](CLAUDE.md)
@@ -22,9 +22,11 @@ never hidden.
 ## What this deploy is
 
 A full-stack demo: open the site, sign in, pin your bearing geometry, upload an
-OROS `.txt` recording, and get a diagnosis where the **model proposes** the fault
-class and **physics proves it** from the bearing geometry — with the envelope
-spectrum, ISO 20816 severity, a readable XAI "why", and a cited RAG advisory.
+OROS `.txt` recording, and get a **fused diagnosis** from three co-equal experts
+(physics, the transformer model, and a DSP expert) weighted by a condition-aware
+gate — with the envelope spectrum, ISO 20816 severity, a readable XAI "why", the
+DSP expert's own call, and a cited RAG advisory. A runtime source switch flips the
+live pipeline between the real NVGate rig and a digital twin.
 
 The pipeline (all in-image, no downloads):
 
@@ -32,8 +34,10 @@ The pipeline (all in-image, no downloads):
   envelope, orbit, ISO 20816 zones, the diagnose orchestrator.
 - **model/** — two-stage transformer (CWRU pretrain -> ZHT1 transfer), shipped as
   ~1.6 MB checkpoints in `model/saved/*.pt`. The model is **mandatory** in any deploy.
-- **xai/** — frequency-band attribution, SHAP, counterfactual, and the headline
-  model-vs-physics agreement check (physics is authoritative).
+- **xai/** — frequency-band attribution, SHAP, counterfactual, and the
+  model-vs-physics agreement check (disagreement surfaced, not hidden).
+- **intelligence/** — three co-equal experts (`experts.py`) + the reliability-gated
+  fusion (`fusion.py`) that weights physics, the model and DSP into a final verdict.
 - **rag/** — knowledge base -> ChromaDB vector store (built at image-build time) ->
   grounded, cited advice that consumes the live diagnosis numbers.
 - **website/** — zero-build static site (own design system + canvas chart lib, no

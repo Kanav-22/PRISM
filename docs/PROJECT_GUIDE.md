@@ -30,8 +30,15 @@ Hardware (ZHT1 rig) -> OROS / NVGate DAQ -> exported recording
    -> WEB APP: presents it all (LAST — not built until everything above is solid)
 ```
 
-The single design rule that follows from this: **physics is primary, the model confirms.**
-When they disagree, physics wins and the disagreement is surfaced, not hidden.
+The single design rule that follows from this: **physics, the model, and DSP are three
+co-equal experts fused by a condition-aware gate (Phase 8).** When they disagree, the
+disagreement is surfaced, not hidden.
+
+> **Superseded (2026-06-17).** The original rule was "physics is primary, the model
+> confirms; when they disagree, physics wins." Phase 8 replaces the physics veto with
+> reliability-gated fusion of three co-equal experts. Physics stays an independent,
+> first-class expert and the single source of fault-frequency truth — it is simply
+> weighted, not dominant. The invariant that survives: disagreement is always surfaced.
 
 ---
 
@@ -372,7 +379,10 @@ numbers and returns cited, machine-specific advice.
   classes, thresholds, channel routing, paths all live in `config/config.yaml`.
 - **One source of truth for fault frequencies** (`physics/fault_frequencies.py`); everything else
   imports it.
-- **Physics is ground truth.** The model is validated against it; disagreements are surfaced.
+- **Physics is an independent, co-equal expert (Phase 8).** Derived from geometry + signal
+  physics alone (never trained against the model) and still the single source of
+  fault-frequency truth, but WEIGHTED alongside the model and DSP experts by the fusion gate
+  rather than acting as a veto. Disagreements are always surfaced (`fusion.dissent`).
 - **Validate across operating conditions, never a random split.**
 - **ASCII-only console output** (Windows cp1252 safe).
 - **Loaders trust actual data, not headers.**

@@ -208,10 +208,56 @@
     if (txt) txt.textContent = connected ? "live" : "reconnecting";
   }
 
+  /* ---- input-source switch (NVGate rig vs digital twin) ---------------- */
+  var SOURCE_LABELS = { nvgate: "NVGate Rig", twin: "Digital Twin" };
+  var srcSel = { active: null, available: [], busy: false };
+
+  function renderSourceSwitch() {
+    var host = $("source-switch"); if (!host) return;
+    if (!srcSel.available.length) { host.hidden = true; return; }
+    host.hidden = false;
+    var btns = srcSel.available.map(function (s) {
+      var on = s === srcSel.active;
+      return '<button type="button" class="source-switch__opt' + (on ? " is-on" : "") +
+        '" data-source="' + s + '"' + (srcSel.busy ? " disabled" : "") +
+        ' aria-pressed="' + (on ? "true" : "false") + '">' +
+        (SOURCE_LABELS[s] || s.toUpperCase()) + '</button>';
+    }).join("");
+    host.innerHTML = '<span class="source-switch__label mono">SOURCE</span>' +
+      '<div class="source-switch__seg" role="group" aria-label="Input source">' + btns + '</div>';
+  }
+
+  function switchSource(name) {
+    if (srcSel.busy || name === srcSel.active) return;
+    srcSel.busy = true; renderSourceSwitch();
+    window.PrismAPI.setSource(name).then(function (r) {
+      srcSel.active = r.active;
+      srcSel.available = r.available || srcSel.available;
+    }).catch(function () { /* leave prior active on failure */ })
+      .then(function () { srcSel.busy = false; renderSourceSwitch(); });
+  }
+
+  function bindSourceSwitch() {
+    var host = $("source-switch"); if (!host) return;
+    host.addEventListener("click", function (ev) {
+      var btn = ev.target.closest ? ev.target.closest("[data-source]") : null;
+      if (btn) switchSource(btn.getAttribute("data-source"));
+    });
+  }
+
+  function loadSource() {
+    window.PrismAPI.getSource().then(function (r) {
+      srcSel.active = r.active; srcSel.available = r.available || [];
+      renderSourceSwitch();
+    }).catch(function () {});
+  }
+
   /* ---- boot ------------------------------------------------------------ */
   function boot() {
     if (!C || !window.PrismLive || !window.PrismAPI) return;
     renderSchematic({ latest: null, connected: false });
+    bindSourceSwitch();
+    loadSource();
 
     window.PrismAPI.bench().then(function (b) {
       BENCH = b;
@@ -233,6 +279,10 @@
       renderState(state);
       renderFeed(state.feed);
       if (state.feed.length !== lastFeedLen) { lastFeedLen = state.feed.length; loadRows(); }
+      // a switch from another tab/client arrives over /ws -> keep the toggle in sync
+      if (state.source && !srcSel.busy && state.source !== srcSel.active) {
+        srcSel.active = state.source; renderSourceSwitch();
+      }
     });
 
     var y = document.querySelector("[data-year]");

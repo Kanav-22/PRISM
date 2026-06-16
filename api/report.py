@@ -147,6 +147,19 @@ def _severity_detail(d, acc, sk_chart) -> dict:
     }
 
 
+def _fuse_experts(acc, model_fs, d, cfg) -> dict:
+    """Run the three experts on the (already resampled) accelerometer and fuse
+    them. The signal is reused so this adds no extra file IO; the model expert is
+    cached. Returns the fusion dict (verdict/weights/experts/dissent) for the UI."""
+    from intelligence.experts import ExpertInput, run_experts
+    from intelligence.fusion import fuse
+    rpm = float(d.shaft["rpm"])
+    inp = ExpertInput(signal=np.asarray(acc, dtype=float), fs=float(model_fs),
+                      rpm=rpm, cfg=cfg)
+    results = run_experts(inp)
+    return fuse(results, rpm=rpm, iso=d.iso, cfg=cfg)
+
+
 def _operator_summary(d) -> dict:
     sev = d.severity
     v = d.verdict
@@ -243,6 +256,14 @@ def assemble_web_report(d, path, *, cfg=None, with_advice=True,
         report["severity_detail"] = _severity_detail(d, acc, report["charts"].get("sk"))
     except Exception:  # noqa: BLE001 - severity detail is optional
         report["severity_detail"] = None
+    # three-expert fusion (physics + model + DSP, reliability-gated). Optional and
+    # resilient: a failure drops the panel to null, exactly like the lab charts.
+    report["fusion"] = None
+    if cfg.get("fusion", {}).get("enabled", False):
+        try:
+            report["fusion"] = _fuse_experts(acc, model_fs, d, cfg)
+        except Exception:  # noqa: BLE001 - fusion is additive, never blocks the report
+            report["fusion"] = None
     if advice is not None:
         report["advice"] = advice
     elif with_advice:
@@ -287,11 +308,12 @@ def build_explain(path, *, cfg=None, manual_rpm=None) -> dict:
                            "top_changed_freqs": cf["top_changed_freqs"][:5]},
         "arch": ck["arch"],
         "stage": stage,
-        "note": ("Model is ZHT1-transferred (Stage 2). Physics is authoritative; "
-                 "disagreements are surfaced."
+        "note": ("Model is ZHT1-transferred (Stage 2). The model, physics and DSP are "
+                 "co-equal experts fused by a condition-aware gate; disagreements are "
+                 "surfaced, not hidden."
                  if stage == "transferred" else
-                 "Model is CWRU-pretrained - INDICATIVE on ZHT1 until Stage-2 "
-                 "transfer. Physics is authoritative; disagreements are surfaced."),
+                 "Model is CWRU-pretrained - INDICATIVE on ZHT1 until Stage-2 transfer. "
+                 "Fused with physics and DSP as co-equal experts; disagreements surfaced."),
     })
 
 

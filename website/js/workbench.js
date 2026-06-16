@@ -340,8 +340,9 @@
         out.push("Physics independently confirms it: " + art(famLc) + " " + famLc + " comb" +
           (peak ? " at " + peak : "") + " (x1-x5). Model and physics AGREE.");
       } else {
-        out.push("Physics did NOT confirm this family; physics is authoritative, so the " +
-          "verdict follows physics. The disagreement is surfaced, not hidden.");
+        out.push("Physics did NOT independently confirm this family. Physics and the " +
+          "model are co-equal experts: the FUSION panel below weights them (with DSP) " +
+          "into the final verdict. The disagreement is surfaced, not hidden.");
       }
 
       // 4) counterfactual sentence
@@ -444,7 +445,7 @@
             'PHYSICS CONFIRMS</span>';
         } else {
           agree.innerHTML = '<span class="chip is-disagree"><span class="led"></span>' +
-            'PHYSICS DISAGREES -- physics wins</span>';
+            'PHYSICS DISAGREES -- see fusion</span>';
         }
       }
 
@@ -498,6 +499,127 @@
       watch: "is-watch", warning: "is-warning", warn: "is-warning",
       critical: "is-critical", crit: "is-critical"
     };
+    /* ====================================================================== */
+    /* FUSION -- three co-equal experts, reliability-gated -> final verdict    */
+    /* ====================================================================== */
+    var EXPERT_LABEL = { physics: "Physics", model: "Model", dsp: "DSP" };
+
+    function renderFusion(adapted) {
+      var sec = $("wb-fusion"); if (!sec) return;
+      var fu = adapted && adapted.fusion ? adapted.fusion : null;
+      if (!fu) { sec.hidden = true; return; }
+      sec.hidden = false;
+
+      var v = String(fu.verdict || "--").toLowerCase();
+      sec.classList.remove("is-normal", "is-fault");
+      sec.classList.add(v === "normal" ? "is-normal" : "is-fault");
+
+      var call = $("wb-fusion-call");
+      if (call) call.textContent = humanLabel(fu.verdict || "--");
+      var method = $("wb-fusion-method");
+      if (method) method.textContent = (fu.method === "learned" ? "learned gate" : "analytic gate");
+      var conf = $("wb-fusion-conf");
+      if (conf) conf.textContent = pct(fu.confidence) + " fused confidence";
+
+      // per-expert weight bars (weight = how much the gate trusted it here)
+      var wrap = $("wb-fusion-weights");
+      if (wrap) {
+        var experts = fu.experts || [];
+        var weights = fu.weights || {};
+        var html = "";
+        for (var i = 0; i < experts.length; i++) {
+          var e = experts[i];
+          var w = weights[e.name] != null ? Number(weights[e.name]) : 0;
+          var pctW = Math.round(w * 100);
+          var agree = e.verdict === fu.verdict;
+          html +=
+            '<div class="wb-fexp ' + (agree ? "is-agree" : "is-dissent") +
+              (e.available === false ? " is-off" : "") + '">' +
+              '<div class="wb-fexp__top">' +
+                '<span class="wb-fexp__name">' + escText(EXPERT_LABEL[e.name] || e.name) + '</span>' +
+                '<span class="wb-fexp__pct mono">' + pctW + '%</span>' +
+              '</div>' +
+              '<div class="wb-fexp__bar"><span style="width:' + pctW + '%"></span></div>' +
+              '<div class="wb-fexp__call mono">' +
+                (e.available === false ? "unavailable" :
+                  humanLabel(e.verdict) + " // " + pct(e.confidence)) +
+              '</div>' +
+            '</div>';
+        }
+        wrap.innerHTML = html;
+      }
+
+      // surfaced dissent
+      var dis = $("wb-fusion-dissent");
+      if (dis) {
+        var d = fu.dissent || [];
+        if (!d.length) {
+          dis.innerHTML = '<span class="chip is-agree"><span class="led"></span>' +
+            'ALL THREE EXPERTS AGREE</span>';
+        } else {
+          var names = d.map(function (x) {
+            return escText(EXPERT_LABEL[x.expert] || x.expert) + " says " + humanLabel(x.verdict);
+          }).join("; ");
+          dis.innerHTML = '<span class="chip is-disagree"><span class="led"></span>DISSENT</span> ' +
+            escText(names) + " -- surfaced, not hidden.";
+        }
+      }
+    }
+
+    /* DSP EXPERT output card -- the third expert's own call + per-class scores */
+    function renderDspCard(adapted) {
+      var panel = document.querySelector('.wb-panel--dsp');
+      var fu = adapted && adapted.fusion ? adapted.fusion : null;
+      var dsp = null;
+      if (fu && fu.experts) {
+        for (var i = 0; i < fu.experts.length; i++) {
+          if (fu.experts[i].name === "dsp") { dsp = fu.experts[i]; break; }
+        }
+      }
+      var callEl = $("wb-dsp-call"), subEl = $("wb-dsp-sub");
+      var scoresEl = $("wb-dsp-scores"), gridEl = $("wb-dsp-grid");
+      if (!dsp || dsp.available === false) {
+        if (callEl) callEl.textContent = dsp ? "DSP unavailable" : "awaiting analysis";
+        if (scoresEl) scoresEl.innerHTML = "";
+        if (gridEl) gridEl.innerHTML = "";
+        if (panel) panel.classList.remove("is-normal", "is-fault");
+        return;
+      }
+      var v = String(dsp.verdict || "--").toLowerCase();
+      if (panel) {
+        panel.classList.remove("is-normal", "is-fault");
+        panel.classList.add(v === "normal" ? "is-normal" : "is-fault");
+      }
+      if (callEl) callEl.textContent = humanLabel(dsp.verdict) + " // " + pct(dsp.confidence);
+      if (subEl) subEl.textContent = "kurtogram-band envelope + spectral kurtosis + cepstrum";
+
+      // per-class score bars (sorted by the verdict on top, like the model probs)
+      if (scoresEl) {
+        var scores = dsp.scores || {};
+        var keys = Object.keys(scores);
+        var top = dsp.verdict;
+        var html = keys.map(function (k) {
+          var val = Number(scores[k]) || 0;
+          var w = Math.round(val * 100);
+          return '<div class="wb-prob' + (k === top ? " is-top" : "") + '">' +
+            '<span class="wb-prob__lbl">' + escText(humanLabel(k)) + '</span>' +
+            '<span class="wb-prob__track"><span class="wb-prob__fill" style="width:' + w + '%"></span></span>' +
+            '<span class="wb-prob__val">' + w + '%</span></div>';
+        }).join("");
+        scoresEl.innerHTML = html;
+      }
+
+      // supporting DSP reliability metrics
+      if (gridEl) {
+        var r = dsp.reliability || {};
+        function num(x, dp) { return (x == null || isNaN(Number(x))) ? "--" : Number(x).toFixed(dp == null ? 2 : dp); }
+        gridEl.innerHTML =
+          '<dt>SK peak</dt><dd>' + num(r.sk_peak_norm) + ' x thr</dd>' +
+          '<dt>crest factor</dt><dd>' + num(r.crest_factor) + '</dd>' +
+          '<dt>kurtosis</dt><dd>' + num(r.kurtosis) + '</dd>';
+      }
+    }
+
     function renderSeverity(adapted) {
       var sec = $("wb-severity"); if (!sec) return;
       var verdict = adapted && adapted.verdict ? String(adapted.verdict).toLowerCase() : "";
@@ -562,6 +684,14 @@
       if (model) model.textContent = "live physics diagnosis";
       var note = $("wb-iso-note");
       if (note) note.textContent = "band-limited velocity RMS vs zone boundaries";
+
+      // dsp expert card: neutral awaiting state
+      var dcall = $("wb-dsp-call"), dscores = $("wb-dsp-scores"), dgrid = $("wb-dsp-grid");
+      if (dcall) dcall.textContent = "awaiting analysis";
+      if (dscores) dscores.innerHTML = "";
+      if (dgrid) dgrid.innerHTML = "";
+      var dpanel = document.querySelector(".wb-panel--dsp");
+      if (dpanel) dpanel.classList.remove("is-normal", "is-fault");
     }
 
     /* ====================================================================== */
@@ -597,12 +727,15 @@
         // reveal the model card in its "running model..." pending state; the
         // model runs IN PARALLEL with physics and never blocks it.
         showModelPending();
+        var fsec = $("wb-fusion"); if (fsec) fsec.hidden = true;   // fused panel waits for physics
         LAST_EXPLAIN = null;   // fresh model payload per run
 
         // (a) physics diagnosis -- the authority. Drives the grid + severity.
         var pDiag = api.diagnose(f, rpm).then(function (report) {
           LIVE = adapt.report(report);
           renderActive();
+          renderFusion(LIVE);
+          renderDspCard(LIVE);
           renderSeverity(LIVE);
           var v = LIVE && LIVE.verdict ? LIVE.verdict : "diagnosis complete";
           status("done // " + f.name + " // " + v, null);

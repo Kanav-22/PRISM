@@ -16,7 +16,7 @@
   "use strict";
 
   var listeners = [];
-  var state = { connected: false, latest: null, feed: [], nextRetryAt: null };
+  var state = { connected: false, latest: null, feed: [], nextRetryAt: null, source: null };
   var ws = null, backoff = 1000, timer = null;
   var MAX_FEED = 50;
 
@@ -57,6 +57,8 @@
       state.feed.unshift(item);
       if (state.feed.length > MAX_FEED) state.feed.length = MAX_FEED;
       state.latest = msg.report;
+    } else if (msg.event === "source") {
+      state.source = msg.active || null;   // another client (or this one) switched
     } else {
       return;
     }

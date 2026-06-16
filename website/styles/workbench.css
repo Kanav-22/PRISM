@@ -126,6 +126,65 @@
 .wb-model.is-unavailable { border-color: var(--line-2); box-shadow: var(--shadow-md); }
 
 /* ===========================================================================
+   FUSION -- the three-expert final verdict (physics + model + DSP, gated).
+   ========================================================================= */
+.wb-fusion {
+  position: relative; z-index: var(--z-base);
+  margin: 0 var(--gutter) var(--s5); padding: clamp(1.1rem, 3vw, 1.8rem);
+  border: 1px solid var(--accent, var(--ion)); border-radius: var(--r-md);
+  background:
+    radial-gradient(120% 120% at 100% 0%, var(--accent-soft, var(--ion-soft)), transparent 60%),
+    var(--panel);
+  box-shadow: 0 0 0 1px var(--accent-soft, var(--ion-soft)), 0 18px 50px rgba(0,0,0,.5);
+  min-width: 0;
+}
+.wb-fusion.is-normal { --accent: var(--ok); --accent-soft: var(--ok-soft); }
+.wb-fusion.is-fault  { --accent: var(--crit); --accent-soft: var(--crit-soft); }
+.wb-fusion__head { display: flex; flex-wrap: wrap; align-items: baseline;
+  justify-content: space-between; gap: var(--s3); margin-bottom: var(--s2); }
+.wb-fusion__head .eyebrow { color: var(--accent, var(--ion)); }
+.wb-fusion__method { font-size: var(--fs-2xs); letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted); }
+.wb-fusion__call { font-size: var(--fs-2xl); line-height: var(--lh-tight);
+  color: var(--accent, var(--ion)); text-transform: none; overflow-wrap: anywhere; }
+.wb-fusion__conf { margin-top: var(--s2); font-size: var(--fs-sm);
+  color: var(--ink-dim); letter-spacing: 0.04em; }
+.wb-fusion__weights { margin-top: var(--s4); display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s4); }
+.wb-fexp { min-width: 0; padding: var(--s3); border: 1px solid var(--line);
+  border-radius: var(--r-sm); background: var(--panel-2, var(--panel)); }
+.wb-fexp.is-agree { border-color: var(--ok); }
+.wb-fexp.is-dissent { border-color: var(--crit); }
+.wb-fexp.is-off { opacity: 0.5; }
+.wb-fexp__top { display: flex; align-items: baseline; justify-content: space-between;
+  gap: var(--s2); }
+.wb-fexp__name { font-size: var(--fs-sm); color: var(--ink); font-weight: 600; }
+.wb-fexp__pct { font-size: var(--fs-sm); color: var(--ink); font-variant-numeric: tabular-nums; }
+.wb-fexp__bar { position: relative; height: 8px; margin: var(--s2) 0;
+  border-radius: var(--r-pill); background: var(--panel-3); overflow: hidden; }
+.wb-fexp__bar span { position: absolute; inset: 0 auto 0 0; height: 100%;
+  border-radius: var(--r-pill); background: var(--muted);
+  transition: width var(--dur-3) var(--ease-out); }
+.wb-fexp.is-agree .wb-fexp__bar span { background: var(--ok); box-shadow: 0 0 10px var(--ok-soft); }
+.wb-fexp.is-dissent .wb-fexp__bar span { background: var(--crit); }
+.wb-fexp__call { font-size: var(--fs-2xs); letter-spacing: 0.03em; color: var(--muted);
+  overflow-wrap: anywhere; }
+.wb-fusion__dissent { margin-top: var(--s4); font-size: var(--fs-2xs);
+  letter-spacing: 0.03em; color: var(--ink-dim); overflow-wrap: anywhere; }
+.wb-fusion__dissent .chip { display: inline-flex; align-items: center; gap: 0.5em;
+  font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 0.3em 0.7em; border-radius: var(--r-pill); border: 1px solid var(--line-2);
+  margin-right: 0.5em; }
+.wb-fusion__dissent .chip .led { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto; }
+.wb-fusion__dissent .chip.is-agree { color: var(--ok); border-color: var(--ok); background: var(--ok-soft); }
+.wb-fusion__dissent .chip.is-agree .led { background: var(--ok); box-shadow: 0 0 10px var(--trace-glow); }
+.wb-fusion__dissent .chip.is-disagree { color: var(--crit); border-color: var(--crit); background: var(--crit-soft); }
+.wb-fusion__dissent .chip.is-disagree .led { background: var(--crit); }
+.wb-fusion__note { margin-top: var(--s3); padding-top: var(--s3);
+  border-top: 1px solid var(--line); font-size: var(--fs-2xs); color: var(--faint);
+  letter-spacing: 0.03em; }
+
+/* ===========================================================================
    SEVERITY -- shown only when a fault is confirmed. Level drives the accent.
    ========================================================================= */
 .wb-severity {
@@ -205,16 +264,38 @@
 .wb-chart { width: 100%; flex: 1 1 auto; min-height: 200px; }
 .wb-chart--gauge { flex: 0 0 auto; min-height: 96px; }
 
-/* ---- orbit must fit: square canvas, centered, fully visible -------------- */
-.wb-panel--orbit .panel__body { align-items: center; justify-content: center; }
+/* ---- orbit must fit: square canvas, centered, fully visible --------------
+   A <canvas> has an intrinsic 300x150 size that fights `aspect-ratio` when the
+   width is auto (it overflowed the panel). Driving HEIGHT from a width-capped
+   square keeps it inside the cell at any panel width. */
+.wb-panel--orbit .panel__body { align-items: center; justify-content: center;
+  padding-bottom: var(--s4); overflow: hidden; }
 .wb-chart--square {
   flex: 0 0 auto;
+  width: 100%;
+  max-width: 240px;
   aspect-ratio: 1 / 1;
-  width: auto; height: auto;
-  max-width: 100%; max-height: 260px;
+  height: auto;
   min-height: 0;
   margin: 0 auto;
 }
+
+/* ---- DSP expert output card (third expert's own call + per-class scores) -- */
+.wb-panel--dsp { --sev: var(--ion); }
+.wb-panel--dsp.is-normal { --sev: var(--ok); }
+.wb-panel--dsp.is-fault { --sev: var(--crit); }
+.wb-dsp { gap: 0; }
+.wb-dsp__call { font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 600;
+  line-height: 1.15; text-transform: none; color: var(--sev, var(--ion));
+  min-width: 0; overflow-wrap: anywhere; }
+.wb-dsp__sub { margin-top: 0.4rem; font-size: var(--fs-2xs); letter-spacing: 0.04em;
+  color: var(--muted); overflow-wrap: anywhere; }
+.wb-dsp__scores { margin-top: 0.8rem; display: flex; flex-direction: column; gap: var(--s2); }
+.wb-dsp__grid { margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px solid var(--line);
+  gap: 0.3rem 0.9rem; min-width: 0; }
+.wb-dsp__grid dt { color: var(--muted); min-width: 0; }
+.wb-dsp__grid dd { color: var(--ink); min-width: 0; overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums; }
 
 /* ---- iso note ------------------------------------------------------------ */
 .wb-iso__note { margin-top: 0.4rem; font-size: var(--fs-2xs); color: var(--muted);

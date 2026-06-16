@@ -52,6 +52,7 @@
       advice: report.advice || null,
       matched: report.matched || [],
       fault_families: report.fault_families || {},
+      fusion: report.fusion || null,   // three-expert reliability-gated fusion
       faults: faults,
       // chart-ready payloads
       spectrum: spec(c.spectrum, faults),
