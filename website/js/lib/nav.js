@@ -110,6 +110,35 @@
     else if (mql.addListener) mql.addListener(onChange); // older Safari
   }
 
+  /* ---- 4: prefetch the next likely route on hover/touch ------------------
+     The most common next navigation is whichever in-app link the pointer is
+     about to click. On first hover (or touchstart) of an internal page link,
+     inject a <link rel="prefetch"> so the destination HTML is warm by click
+     time. Once per URL; skipped on Save-Data / slow connections. */
+  var prefetched = {};
+  function prefetch(url) {
+    if (!url || prefetched[url]) return;
+    prefetched[url] = true;
+    var l = document.createElement("link");
+    l.rel = "prefetch"; l.href = url; l.as = "document";
+    document.head.appendChild(l);
+  }
+  function wirePrefetch() {
+    var c = navigator.connection || {};
+    if (c.saveData || /(^|-)2g$/.test(c.effectiveType || "")) return; // respect data-saver/slow links
+    function onHint(e) {
+      var a = e.target && e.target.closest ? e.target.closest('a[href$=".html"]') : null;
+      if (!a) return;
+      var href = a.getAttribute("href");
+      // same-origin, in-app page links only (skip hashes, external, current page)
+      if (!href || /^https?:/i.test(href) || href.charAt(0) === "#") return;
+      if (a.pathname && a.pathname === location.pathname) return;
+      prefetch(a.href);
+    }
+    document.addEventListener("pointerenter", onHint, true);
+    document.addEventListener("touchstart", onHint, { capture: true, passive: true });
+  }
+
   function init() {
     nav = $(".nav");
     links = $(".nav__links");
@@ -118,6 +147,7 @@
       injectToggle();
       wireDismissers();
     }
+    wirePrefetch();
   }
 
   if (document.readyState === "loading")
