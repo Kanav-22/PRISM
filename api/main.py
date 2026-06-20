@@ -79,6 +79,12 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="PRISM_BEST", version="0.6", lifespan=lifespan)
 app.state.store = None        # tests may inject a temp store here
 
+# Compress responses in transit: the web report JSON carries large downsampled
+# chart arrays (spectrum/envelope/spectrogram/...), and the static JS/CSS/HTML
+# are text -- both shrink several-fold under gzip. Skips tiny bodies and
+# already-compressed payloads; never touches the /ws WebSocket frames.
+app.add_middleware(GZipMiddleware, minimum_size=1024)
+
 
 @app.middleware("http")
 async def _revalidate_static(request, call_next):
