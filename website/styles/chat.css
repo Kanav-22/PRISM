@@ -129,7 +129,10 @@
    Workbench "ask about this reading" -- floating button + slide-in drawer
    ======================================================================== */
 .chat-fab {
-  position: fixed; right: var(--s5); bottom: var(--s5); z-index: var(--z-overlay);
+  /* keep clear of the home indicator / rounded corners on notched phones */
+  position: fixed; z-index: var(--z-overlay);
+  right: max(var(--s5), env(safe-area-inset-right));
+  bottom: max(var(--s5), env(safe-area-inset-bottom));
   display: inline-flex; align-items: center; gap: var(--s2);
   font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 600;
   color: var(--bg); background: var(--signal);
@@ -190,7 +193,7 @@
 .chat-drawer .chat__log { max-height: none; flex: 1 1 auto; }
 
 @media (max-width: 600px) {
-  .chat-fab { right: var(--s4); bottom: var(--s4); }
+  .chat-fab { right: max(var(--s4), env(safe-area-inset-right)); bottom: max(var(--s4), env(safe-area-inset-bottom)); }
   .chat { padding: var(--s4); }
   .msg { max-width: 96%; }
 }

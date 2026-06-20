@@ -159,7 +159,11 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 700; line-height
 .nav {
   position: sticky; top: 0; z-index: var(--z-nav);
   display: flex; align-items: center; justify-content: space-between; gap: var(--s4);
+  /* respect notch/rounded-corner insets so nav content is never clipped on
+     landscape notched phones (viewport-fit=cover exposes these) */
   padding: 0.7rem var(--gutter);
+  padding-left: max(var(--gutter), env(safe-area-inset-left));
+  padding-right: max(var(--gutter), env(safe-area-inset-right));
   background: color-mix(in oklab, var(--bg) 72%, transparent);
   -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--line);
