@@ -7,6 +7,13 @@
 .hist-head .h2 { margin-top: var(--s2); }
 .hist-panel { padding: 0; overflow: hidden; }
 .hist-msg { color: var(--muted); padding: var(--s4); }
+/* empty state: centered, explanatory, with a primary call-to-action */
+.hist-empty { display: flex; flex-direction: column; align-items: center; text-align: center;
+  gap: var(--s3); padding: var(--s6) var(--s4); max-width: 46ch; margin-inline: auto; }
+.hist-empty__ico { color: var(--muted); opacity: 0.7; }
+.hist-empty__title { font-family: var(--font-display); font-size: var(--fs-lg); color: var(--ink); }
+.hist-empty__sub { color: var(--ink-dim); font-size: var(--fs-sm); line-height: var(--lh-body); }
+.hist-empty .btn { margin-top: var(--s2); }
 
 /* ---- badge (shared look) ------------------------------------------------- */
 .badge { display: inline-block; font-family: var(--font-mono); font-size: var(--fs-2xs);

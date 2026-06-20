@@ -31,7 +31,22 @@
     var msg = $("hist-msg"), tb = $("hist-tbody");
     window.PrismAPI.diagnoses(50).then(function (r) {
       var rows = (r && r.diagnoses) || [];
-      if (!rows.length) { msg.textContent = "No diagnoses recorded yet."; tb.innerHTML = ""; return; }
+      if (!rows.length) {
+        // True empty state (nothing recorded yet): explain what would appear
+        // here and offer the primary action that creates the first entry.
+        tb.innerHTML = "";
+        msg.innerHTML =
+          '<span class="hist-empty">' +
+          '<svg class="hist-empty__ico" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">' +
+          '<path d="M4 5h16M4 12h16M4 19h10" stroke-linecap="round"/></svg>' +
+          '<span class="hist-empty__title">No diagnoses recorded yet</span>' +
+          '<span class="hist-empty__sub">Each processed recording lands here with its verdict, health index and ISO zone. ' +
+          'Run one in the Workbench or drop a file in the watched folder to begin.</span>' +
+          '<a class="btn btn--solid" href="workbench.html">Open the Workbench <span class="arrow">-&gt;</span></a>' +
+          '</span>';
+        msg.style.display = "";
+        return;
+      }
       msg.style.display = "none";
       $("hist-count").textContent = "History";
       tb.innerHTML = rows.map(function (row) {
