@@ -110,6 +110,33 @@
     else if (mql.addListener) mql.addListener(onChange); // older Safari
   }
 
+  /* ---- 4: smart sticky header (hide on scroll down, reveal on scroll up) --
+     The nav is sticky already; this maximizes content space on long pages by
+     sliding it away as you read down and bringing it back the instant you
+     scroll up. A faint shadow appears only once scrolled off the top. Scroll
+     reads are coalesced to one rAF; no work when the page is too short. */
+  function wireStickyHeader() {
+    if (!nav) return;
+    var lastY = window.pageYOffset || 0;
+    var ticking = false;
+    var REVEAL_AT = 90;   // px scrolled before hiding is allowed
+    function update() {
+      ticking = false;
+      var y = window.pageYOffset || 0;
+      nav.classList.toggle("is-scrolled", y > 4);
+      // never hide while the mobile menu is open or near the top
+      var canHide = !isOpen() && y > REVEAL_AT &&
+                    (document.documentElement.scrollHeight - window.innerHeight) > REVEAL_AT;
+      if (canHide && y > lastY + 4) nav.classList.add("is-hidden");
+      else if (y < lastY - 4 || y <= REVEAL_AT) nav.classList.remove("is-hidden");
+      lastY = y;
+    }
+    window.addEventListener("scroll", function () {
+      if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    }, { passive: true });
+    update();
+  }
+
   function init() {
     nav = $(".nav");
     links = $(".nav__links");
@@ -117,6 +144,7 @@
     if (nav && links) {
       injectToggle();
       wireDismissers();
+      wireStickyHeader();
     }
   }
 

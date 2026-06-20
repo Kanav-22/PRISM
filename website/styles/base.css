@@ -167,7 +167,12 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 700; line-height
   background: color-mix(in oklab, var(--bg) 72%, transparent);
   -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--line);
+  transition: transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
 }
+/* smart sticky header (js/lib/nav.js): slide away on scroll-down, return on
+   scroll-up; a faint shadow appears only once scrolled off the very top. */
+.nav.is-hidden { transform: translateY(-100%); }
+.nav.is-scrolled { box-shadow: var(--shadow-md); }
 .brand { display: flex; align-items: center; gap: 0.6rem; font-family: var(--font-display);
   font-weight: 600; letter-spacing: 0.02em; font-size: 1.05rem; }
 .brand__mark { width: 22px; height: 22px; }
