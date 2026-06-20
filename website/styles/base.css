@@ -99,6 +99,24 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 700; line-height
 .btn--trace:hover { border-color: var(--trace); box-shadow: 0 0 0 1px var(--trace-soft); }
 .btn .arrow { transition: transform var(--dur-2) var(--ease-out); }
 .btn:hover .arrow { transform: translateX(3px); }
+/* disabled: unmistakably non-interactive across every variant. pointer-events
+   off so hover/active states never fire while disabled. */
+.btn:disabled, .btn[disabled], .btn[aria-disabled="true"] {
+  opacity: .45; cursor: not-allowed; pointer-events: none;
+  box-shadow: none; transform: none; filter: grayscale(.3);
+}
+/* loading: prevents double-submit and shows a spinner in place of the label.
+   Toggle by adding .is-loading (keep the button disabled too). */
+.btn.is-loading { color: transparent !important; pointer-events: none; position: relative; }
+.btn.is-loading::after {
+  content: ""; position: absolute; inset: 0; margin: auto;
+  width: 1em; height: 1em; border-radius: 50%;
+  border: 2px solid var(--line-3);
+  border-top-color: var(--signal);
+  animation: btn-spin .7s linear infinite;
+}
+@keyframes btn-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .btn.is-loading::after { animation-duration: 1.6s; } }
 
 /* ---- pill / tag ---------------------------------------------------------- */
 .tag {

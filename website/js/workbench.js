@@ -722,6 +722,7 @@
         var rpm = rpmInput && rpmInput.value !== "" ? rpmInput.value : null;
 
         runBtn.disabled = true;
+        runBtn.classList.add("is-loading");   // spinner replaces the label; blocks double-submit
         status("analyzing " + f.name + "...", "is-busy");
 
         // reveal the model card in its "running model..." pending state; the
@@ -756,6 +757,7 @@
         // re-enable only after BOTH settle (neither can reject -- handled above)
         Promise.all([pDiag, pExplain]).then(function () {
           runBtn.disabled = false;
+          runBtn.classList.remove("is-loading");
         });
       });
     }
