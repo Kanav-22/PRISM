@@ -164,9 +164,14 @@
     host.innerHTML = benchSVG(BENCH, args);
   }
 
+  var lastStateSig = null;
   function renderState(state) {
     var host = $("state-host"); if (!host) return;
     var cur = currentFrom(state);
+    var sSig = cur ? [cur.severity, cur.verdict, cur.health, cur.rpm, cur.isoZone, cur.isoV, cur.file].join("|")
+                   : (state.connected ? "conn" : "down");
+    if (sSig === lastStateSig) return;
+    lastStateSig = sSig;
     if (!cur) {
       var msg = state.connected ? "Connected - no diagnoses yet. Drop a recording in the watched folder or run one in the Workbench."
         : "Live link down - reconnecting...";
@@ -198,9 +203,15 @@
     else trendCtrl = C.curve(canvas, { x: xs, y: ys }, { color: "--trace", ymin: 0, ymax: 100, xdp: 0 });
   }
 
+  var lastFeedSig = null;
   function renderFeed(feed) {
     var ph = $("feed-ph"), list = $("feed-list");
     if (!list) return;
+    // the feed array is replaced wholesale on each new diagnosis; memoize the
+    // map->HTML work so idle-heartbeat / source emits don't re-stringify it.
+    var fSig = (feed || []).map(function (f) { return (f.diagnosis_id != null ? f.diagnosis_id : f.at) + ":" + f.severity; }).join(",");
+    if (fSig === lastFeedSig) return;
+    lastFeedSig = fSig;
     if (!feed || feed.length === 0) { if (ph) ph.style.display = ""; list.innerHTML = ""; return; }
     if (ph) ph.style.display = "none";
     list.innerHTML = feed.map(function (f) {
