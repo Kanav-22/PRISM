@@ -267,11 +267,15 @@
 
   function switchSource(name) {
     if (srcSel.busy || name === srcSel.active) return;
-    srcSel.busy = true; renderSourceSwitch();
+    // Optimistic: flip the toggle to the target immediately so the interaction
+    // feels instant, then reconcile with the server's answer (or roll back to
+    // the prior source if the switch fails).
+    var prevActive = srcSel.active;
+    srcSel.busy = true; srcSel.active = name; renderSourceSwitch();
     window.PrismAPI.setSource(name).then(function (r) {
       srcSel.active = r.active;
       srcSel.available = r.available || srcSel.available;
-    }).catch(function () { /* leave prior active on failure */ })
+    }).catch(function () { srcSel.active = prevActive; /* roll back on failure */ })
       .then(function () { srcSel.busy = false; renderSourceSwitch(); });
   }
 
