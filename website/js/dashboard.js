@@ -140,17 +140,28 @@
   }
 
   /* ---- renderers ------------------------------------------------------- */
+  // Skip the (heavy) SVG rebuild when none of its inputs changed. The live
+  // subscribe fires on every WS emit -- including idle-heartbeat flips and
+  // source switches -- but the schematic only depends on the fields below, so
+  // a signature compare avoids re-stringifying ~100 SVG nodes for nothing.
+  var lastBenchSig = null;
   function renderSchematic(state) {
     var cur = currentFrom(state);
     var host = $("bench-host"); if (!host) return;
-    host.innerHTML = benchSVG(BENCH, {
+    var args = {
       severity: cur ? cur.severity : null,
       rpm: cur ? cur.rpm : null,
       isoZone: cur ? cur.isoZone : null,
       faultFamily: faultFamilyOf(state, cur),
       linkDown: state.connected === false,
       paused: state.idle === true,
-    });
+    };
+    // include BENCH identity: a one-time null->loaded transition must repaint
+    var sig = (BENCH ? "b" : "-") + "|" + args.severity + "|" + args.rpm + "|" +
+      args.isoZone + "|" + args.faultFamily + "|" + args.linkDown + "|" + args.paused;
+    if (sig === lastBenchSig) return;
+    lastBenchSig = sig;
+    host.innerHTML = benchSVG(BENCH, args);
   }
 
   function renderState(state) {
