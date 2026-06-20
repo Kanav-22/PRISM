@@ -54,7 +54,17 @@
         }).join("");
       }
     }
-    range.addEventListener("input", update);
+    // Coalesce slider redraws to one per animation frame: the range "input"
+    // event can fire many times per frame during a fast drag, and each update()
+    // does a full canvas redraw. rAF aligns the work to the paint cycle and
+    // drops superseded frames, keeping the drag smooth.
+    var rafPending = false;
+    function onInput() {
+      if (rafPending) return;
+      rafPending = true;
+      requestAnimationFrame(function () { rafPending = false; update(); });
+    }
+    range.addEventListener("input", onInput);
     update();
 
     // 2D bearing that spins at the set speed (visual feedback)
