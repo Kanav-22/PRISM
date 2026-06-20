@@ -45,7 +45,9 @@
     function role(r) { return chans.filter(function (c) { return c.role === r; }); }
     var acc = role("model")[0], vel = role("iso")[0], probes = role("orbit");
     var rpm = st.rpm, fault = st.faultFamily;
-    var spinSec = (rpm && rpm > 0 && !st.linkDown) ? Math.max(1200 / rpm, 0.4) : null;
+    // Stop the disc when the link is down OR the reading stream has paused, so
+    // the schematic animation stays in sync with live readings.
+    var spinSec = (rpm && rpm > 0 && !st.linkDown && !st.paused) ? Math.max(1200 / rpm, 0.4) : null;
     var isoCls = st.isoZone ? (ISO_CLASS[String(st.isoZone).trim().toUpperCase().charAt(0)] || "iso-na") : "iso-na";
     var fins = "", slots = "", holes = "";
     for (var i = 0; i < 24; i++) slots += '<rect x="' + (56 + i * 36) + '" y="277" width="18" height="6" rx="2" class="bench__slot"/>';
@@ -147,6 +149,7 @@
       isoZone: cur ? cur.isoZone : null,
       faultFamily: faultFamilyOf(state, cur),
       linkDown: state.connected === false,
+      paused: state.idle === true,
     });
   }
 
@@ -201,11 +204,12 @@
     }).join("");
   }
 
-  function setLed(connected) {
+  function setLed(connected, idle) {
     var led = $("dash-led"), txt = $("dash-led-txt");
     if (!led) return;
-    led.className = "led led--" + (connected ? "open" : "closed");
-    if (txt) txt.textContent = connected ? "live" : "reconnecting";
+    var st = !connected ? "closed" : (idle ? "idle" : "open");
+    led.className = "led led--" + st;
+    if (txt) txt.textContent = !connected ? "reconnecting" : (idle ? "paused" : "live");
   }
 
   /* ---- input-source switch (NVGate rig vs digital twin) ---------------- */

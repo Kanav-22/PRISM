@@ -167,8 +167,14 @@ def load_oros(filepath: str | Path, *, verbose: bool = True) -> OrosRecording:
     """Parse a full OROS .txt file into an OrosRecording.
 
     Sample count and duration come from the ACTUAL parsed rows, never the header.
+
+    Dispatches by format: the NVGate "table" export (X_Value/Y_Value, time-domain
+    waveform) is handled by load_nvgate_table; the OROS BEGIN_DATA export is
+    parsed below.
     """
     filepath = Path(filepath)
+    if is_nvgate_table_file(filepath):
+        return load_nvgate_table(filepath, verbose=verbose)
     meta = parse_oros_header(filepath)
 
     df = _drop_trailing_nan_cols(_read_data_block(filepath))
@@ -244,6 +250,139 @@ def is_oros_file(filepath: str | Path) -> bool:
     except OSError:
         pass
     return False
+
+
+# --- NVGate "table" export format ----------------------------------------------
+# A second, distinct export NVGate produces (observed 2026-06-18 from the lab's
+# auto-export): a key<TAB>value metadata block, a blank line, then an
+# "X_Value <TAB> Y_Value" header, a units row ("s <TAB> m/s^2"), and tab-separated
+# float rows. The X column is the TIME axis (seconds), so fs is DERIVED from the
+# time step, not read from a Sampling_frequency header (there is none). This is
+# the TIME-DOMAIN waveform PRISM needs -- NOT the AvSpc/FFT spectrum export, which
+# is frequency-domain and cannot be diagnosed.
+
+def is_nvgate_table_file(filepath: str | Path) -> bool:
+    """True for the NVGate table export (X_Value/Y_Value columns, no BEGIN_DATA)."""
+    try:
+        with open(filepath, "r", encoding=ENCODING, errors="replace") as f:
+            head = "".join([next(f, "") for _ in range(30)])
+    except OSError:
+        return False
+    if "BEGIN_INFO" in head or "BEGIN_HEADER" in head:
+        return False  # that is the OROS format, handled above
+    return ("X_Value" in head) and ("Y_Value" in head)
+
+
+def _nvgate_channel_name(response_name: str) -> str:
+    """Map an NVGate Response Name to a config channel name.
+
+    '[1]-Input 1: acc' -> 'acc'  (take the physical-quantity token after the
+    last colon). Falls back to 'acc' if the name carries no colon.
+    """
+    s = (response_name or "").strip()
+    if ":" in s:
+        s = s.split(":")[-1]
+    return s.strip() or "acc"
+
+
+def load_nvgate_table(filepath: str | Path, *, verbose: bool = True) -> OrosRecording:
+    """Parse an NVGate table (time-waveform) export into an OrosRecording.
+
+    fs is derived from the median time step of the X column. Only the FIRST
+    Y column is kept (the acc waveform); a trailing-tab empty column is dropped.
+    """
+    filepath = Path(filepath)
+    response_name = ""
+    unit_str = ""
+    data_lines: list[str] = []
+    seen_header = False
+    units_pending = False
+
+    with open(filepath, "r", encoding=ENCODING, errors="replace") as f:
+        for line in f:
+            s = line.strip()
+            if not s:
+                continue
+            if not seen_header and s.startswith("Response Name"):
+                parts = s.split("\t")
+                if len(parts) > 1:
+                    response_name = parts[1].strip()
+                continue
+            if not seen_header and "X_Value" in s and "Y_Value" in s:
+                seen_header = True
+                units_pending = True
+                continue
+            if seen_header:
+                if units_pending:
+                    parts = [p.strip() for p in s.split("\t") if p.strip()]
+                    if len(parts) >= 2:
+                        unit_str = parts[1]   # second col = the Y (amplitude) unit
+                    units_pending = False
+                    continue
+                # NVGate writes a full row of '*' as a block separator (and '****'
+                # for a single over-range field). Keep only rows that start like a
+                # number; coercion below handles any partial-field overflow.
+                if s[0].isdigit() or s[0] in "+-.":
+                    data_lines.append(line)
+
+    if not data_lines:
+        raise ValueError(
+            f"NVGate table parse: no data rows found in {filepath.name} "
+            "(expected an X_Value/Y_Value header followed by float rows)")
+
+    df = _drop_trailing_nan_cols(
+        pd.read_csv(io.StringIO("".join(data_lines)), sep="\t", header=None,
+                    engine="c"))
+    # Coerce any residual non-numeric field (single-field '****' overflow) to NaN.
+    df = df.apply(pd.to_numeric, errors="coerce")
+    arr = df.to_numpy(dtype=np.float64)
+    if arr.ndim != 2 or arr.shape[1] < 2:
+        raise ValueError(
+            f"NVGate table parse: expected >=2 columns (time, value) in "
+            f"{filepath.name}, got shape {arr.shape}")
+
+    t = arr[:, 0]
+    y = arr[:, 1:2].astype(np.float32)   # first Y column, kept as (n, 1)
+    # Linear-interpolate any NaN left by a coerced over-range field so the
+    # downstream resample/FFT never sees a NaN (rare: partial '****' overflow).
+    ycol = y[:, 0]
+    nan = np.isnan(ycol)
+    if nan.any() and (~nan).sum() >= 2:
+        idx = np.arange(len(ycol))
+        ycol[nan] = np.interp(idx[nan], idx[~nan], ycol[~nan])
+        y = ycol.reshape(-1, 1).astype(np.float32)
+    dt = float(np.nanmedian(np.diff(t))) if len(t) > 1 else 0.0
+    nominal = float(load_config()["source"]["source_fs"])
+    if dt > 0:
+        fs = 1.0 / dt
+        # The time column has finite precision, so fs comes out a hair off the
+        # real DAQ rate (e.g. 51282 vs 51200). Snap to the configured nominal
+        # rate when within 1% so the model_fs resample is an exact no-op and the
+        # full 16384-sample block survives as one model window (a tiny resample
+        # would otherwise drop it to 16358 < window_size and starve the model).
+        if nominal > 0 and abs(fs - nominal) / nominal <= 0.01:
+            if verbose:
+                print(f"[nvgate]   fs {fs:.1f} Hz snapped to nominal {nominal:.0f} Hz")
+            fs = nominal
+    else:
+        fs = nominal
+        if verbose:
+            print(f"[nvgate] NOTE: could not derive fs from time column; "
+                  f"falling back to config source_fs={fs:.0f} Hz")
+
+    name = _nvgate_channel_name(response_name)
+    n_samples = int(y.shape[0])
+
+    if verbose:
+        print(f"[nvgate] {filepath.name}: {n_samples:,} samples x 1 channel "
+              f"@ {fs:.0f} Hz  ({n_samples / fs:.2f}s)")
+        print(f"[nvgate]   channel : {ascii_safe(name)}  unit={ascii_safe(unit_str)}")
+
+    return OrosRecording(
+        data=y, fs=fs, channel_names=[name], units=[unit_str],
+        n_samples=n_samples, n_tracks=1, claimed_n_points=0,
+        header_overstated=False, source=str(filepath),
+    )
 
 
 if __name__ == "__main__":

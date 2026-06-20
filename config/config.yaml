@@ -74,10 +74,16 @@ source:
 # should read THIS block. Keep the two consistent.
 # -----------------------------------------------------------------------------
 routing:
-  model:   [acc]          # -> ML model (this is what transfers from CWRU)
-  physics: [dis1, dis2]   # -> shaft orbit / centerline (imbalance, misalignment)
-  iso:     [vel]          # -> ISO 20816 overall vibration level
-  ignore:  [sync]
+  # ACCELEROMETER-ONLY (2026-06-18): the lab's live NVGate export currently emits
+  # ONLY Input 1 (acc) per file, so vel/dis1/dis2 are not present. They are moved
+  # to 'ignore' below so the diagnose channel guard does not refuse acc-only files.
+  # This DISABLES orbit (needs dis1/dis2) and ISO zone (needs vel); the model +
+  # bearing-fault envelope physics (both on acc) still run. To restore full
+  # physics, export acc+vel+dis1+dis2 and move them back to physics:/iso:.
+  model:   [acc]              # -> ML model (this is what transfers from CWRU)
+  physics: []                 # -> shaft orbit / centerline (DISABLED: no dis1/dis2 in export)
+  iso:     []                 # -> ISO 20816 overall level (DISABLED: no vel in export)
+  ignore:  [vel, dis1, dis2, sync]
 
 # -----------------------------------------------------------------------------
 # RESAMPLE - reconcile every source to one model_fs. Config-driven; one value
@@ -408,7 +414,7 @@ xai:
 # -----------------------------------------------------------------------------
 daq:
   # Folder NVGate exports .txt recordings to. Empty = bridge not configured.
-  nvgate_export_dir: ""
+  nvgate_export_dir: "\\\\DESKTOP-86OHT8A\\ML_Live_Data"
   # If NVGate's filename template does NOT include the rpm (see runbook), the
   # bridge uses this value to stamp _NNNNrpm_ into the filename before moving
   # the file to incoming_dir. Set to 0 to require rpm in every filename instead.

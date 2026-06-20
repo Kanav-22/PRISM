@@ -90,12 +90,17 @@ class TestChannelGuard(unittest.TestCase):
         _verify_channels(rec, self.cfg)   # must not raise
 
     def test_missing_orbit_channel_fails(self):
-        """A 3-column export (no eddy probes) must fail loudly while routing
+        """A 3-column export (no eddy probes) must fail loudly WHILE routing
         still declares dis1/dis2 - removing them from routing is a deliberate
-        config decision, not a silent skip."""
+        config decision, not a silent skip. (The shipped default is acc-only as
+        of 2026-06-18, so this test sets the orbit routing explicitly to exercise
+        the guard mechanism rather than the current default.)"""
+        import copy
+        cfg = copy.deepcopy(self.cfg)
+        cfg["routing"]["physics"] = ["dis1", "dis2"]
         rec = self._load(["acc", "vel", "Ext. sync. 2"], ["m/s\xb2", "m/s", "V"])
         with self.assertRaises(ValueError) as ctx:
-            _verify_channels(rec, self.cfg)
+            _verify_channels(rec, cfg)
         self.assertIn("dis1", str(ctx.exception))
 
 

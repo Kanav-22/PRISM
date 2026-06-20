@@ -16,9 +16,19 @@
   "use strict";
 
   var listeners = [];
-  var state = { connected: false, latest: null, feed: [], nextRetryAt: null, source: null };
-  var ws = null, backoff = 1000, timer = null;
+  // idle: connection is up but no NEW reading has arrived for STALE_MS (the rig
+  //   stopped exporting). lastReadingAt: client clock of the last 'diagnosis'.
+  //   This lets the UI PAUSE in sync with the reading stream and resume the
+  //   moment it flows again -- distinct from 'connected', which only tracks the
+  //   socket (which stays open while the rig is idle).
+  var state = { connected: false, latest: null, feed: [], nextRetryAt: null,
+                source: null, idle: false, lastReadingAt: null };
+  var ws = null, backoff = 1000, timer = null, heartbeat = null;
   var MAX_FEED = 50;
+  // How long without a new reading before the stream is considered PAUSED.
+  // Override via window.PRISM_LIVE_STALE_MS for a slower export cadence.
+  var STALE_MS = (typeof window.PRISM_LIVE_STALE_MS === "number"
+                  && window.PRISM_LIVE_STALE_MS > 0) ? window.PRISM_LIVE_STALE_MS : 10000;
 
   function emit() {
     for (var i = 0; i < listeners.length; i++) {
@@ -57,6 +67,8 @@
       state.feed.unshift(item);
       if (state.feed.length > MAX_FEED) state.feed.length = MAX_FEED;
       state.latest = msg.report;
+      state.lastReadingAt = Date.now();   // a fresh reading -> stream is flowing
+      state.idle = false;
     } else if (msg.event === "source") {
       state.source = msg.active || null;   // another client (or this one) switched
     } else {
@@ -73,14 +85,28 @@
     backoff = Math.min(backoff * 2, 30000);
   }
 
+  // Heartbeat: flip to idle when the stream goes quiet (no message for STALE_MS),
+  // even though the socket is still open, so the UI pauses in sync with readings.
+  function startHeartbeat() {
+    if (heartbeat) return;
+    heartbeat = setInterval(function () {
+      if (!state.connected || state.lastReadingAt == null) return;
+      var stale = (Date.now() - state.lastReadingAt) > STALE_MS;
+      if (stale !== state.idle) { state.idle = stale; emit(); }
+    }, 1000);
+  }
+
   function connect() {
     try { ws = new WebSocket(wsUrl()); }
     catch (e) { ws = null; schedule(); return; }
     ws.onopen = function () {
-      state.connected = true; backoff = 1000; state.nextRetryAt = null; emit();
+      state.connected = true; backoff = 1000; state.nextRetryAt = null;
+      startHeartbeat(); emit();
     };
     ws.onmessage = onMessage;
-    ws.onclose = function () { state.connected = false; ws = null; emit(); schedule(); };
+    ws.onclose = function () {
+      state.connected = false; state.idle = false; ws = null; emit(); schedule();
+    };
     ws.onerror = function () { try { ws.close(); } catch (e) { /* ignore */ } };
   }
 
