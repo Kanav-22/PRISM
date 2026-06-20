@@ -50,7 +50,7 @@ a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; cursor: pointer; background: none; border: none; }
 :focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; border-radius: var(--r-xs); }
 
-::selection { background: var(--signal); color: #04070a; }
+::selection { background: var(--signal); color: var(--bg); }
 
 /* ---- typography ---------------------------------------------------------- */
 h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 700; line-height: var(--lh-snug); letter-spacing: -0.02em; }
@@ -91,7 +91,7 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 700; line-height
 .btn:hover { border-color: var(--signal); box-shadow: 0 0 0 1px var(--signal-soft); }
 .btn:active { transform: translateY(1px) scale(.99); }
 .btn--solid {
-  --bg-btn: var(--signal); color: #04070a; border-color: var(--signal);
+  --bg-btn: var(--signal); color: var(--bg); border-color: var(--signal);
   font-weight: 600;
 }
 .btn--solid:hover { background: var(--signal-2); box-shadow: 0 0 24px var(--signal-glow); }
@@ -240,9 +240,9 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 700; line-height
   transform: translateY(-160%); transition: transform var(--dur-2) var(--ease-out);
   font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.04em;
   padding: 0.6rem 0.9rem; border-radius: var(--r-sm);
-  background: var(--signal); color: #04070a; font-weight: 600;
+  background: var(--signal); color: var(--bg); font-weight: 600;
   box-shadow: 0 0 24px var(--signal-glow); }
-.skip-link:focus-visible { transform: translateY(0); outline: 2px solid #04070a; outline-offset: 2px; }
+.skip-link:focus-visible { transform: translateY(0); outline: 2px solid var(--bg); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .skip-link { transition: none; } }
 /* main focus target shouldn't show a ring just from the skip jump */
 main:focus { outline: none; }
