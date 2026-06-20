@@ -169,10 +169,22 @@
     var host = $("state-host"); if (!host) return;
     var cur = currentFrom(state);
     var sSig = cur ? [cur.severity, cur.verdict, cur.health, cur.rpm, cur.isoZone, cur.isoV, cur.file].join("|")
-                   : (state.connected ? "conn" : "down");
+                   : (state.connected ? "conn" : (state.nextRetryAt == null ? "init" : "down"));
     if (sSig === lastStateSig) return;
     lastStateSig = sSig;
     if (!cur) {
+      // While the socket is still connecting and no reading has arrived, show a
+      // skeleton that mirrors the loaded state card's shape so the panel reads
+      // as "loading" rather than empty; swap to a message once we know status.
+      if (state.connected === false && state.nextRetryAt == null) {
+        host.innerHTML =
+          '<div class="dash__state" aria-busy="true">' +
+          '<div class="skeleton skeleton--line is-short"></div>' +
+          '<div class="skeleton skeleton--line" style="height:1.6rem"></div>' +
+          '<div class="skeleton skeleton--line"></div>' +
+          '<div class="skeleton skeleton--line is-short"></div></div>';
+        return;
+      }
       var msg = state.connected ? "Connected - no diagnoses yet. Drop a recording in the watched folder or run one in the Workbench."
         : "Live link down - reconnecting...";
       host.innerHTML = '<p class="dash__placeholder mono">' + msg + '</p>';
