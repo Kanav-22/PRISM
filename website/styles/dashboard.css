@@ -38,14 +38,80 @@
 .twin-lede { max-width: 70ch; margin: 0 0 var(--s5); color: var(--ink-dim); }
 .twin { display: grid; gap: var(--s4);
   grid-template-columns: 1fr 1fr;
-  grid-template-areas: "control about" "feed feed"; }
-.twin__control { grid-area: control; }
+  grid-template-areas: "rig rig" "generator wave" "generator about" "feed feed"; }
+.twin__rig { grid-area: rig; }
+.twin__gen { grid-area: generator; }
+.twin__wave { grid-area: wave; }
 .twin__about { grid-area: about; }
 .twin__feed { grid-area: feed; min-height: 240px; }
-.twin__active { margin-top: var(--s4); font-size: var(--fs-sm); color: var(--ink); }
+
+/* 3D rig */
+.twin__rig .panel__head { display: flex; align-items: baseline; justify-content: space-between;
+  gap: var(--s3); flex-wrap: wrap; }
+.twin__rig-hint { font-size: var(--fs-2xs); color: var(--muted); letter-spacing: 0.04em; }
+.twin__rig-body { position: relative; padding: 0; }
+.twin__rig-canvas { display: block; width: 100%; height: clamp(360px, 52vh, 600px);
+  touch-action: none; cursor: grab; }
+.twin__rig-canvas:active { cursor: grabbing; }
+.twin__rig-fallback { padding: var(--s5); color: var(--muted); }
+
+/* context menu opened from a rig part -- instrument popover */
+.rig-menu { position: fixed; z-index: 50; min-width: 190px; padding: var(--s2);
+  background: linear-gradient(180deg, rgba(20,29,33,.985), rgba(10,15,18,.985));
+  border: 1px solid var(--line-2); border-radius: var(--r-lg, 8px);
+  box-shadow: 0 16px 40px rgba(0,0,0,.55), 0 0 0 1px rgba(94,242,166,.07),
+    inset 0 1px 0 rgba(255,255,255,.05);
+  /* lighter blur: blur(14px) was the main paint-cost; 6px reads the same here */
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  display: flex; flex-direction: column; gap: 2px; will-change: transform, opacity;
+  /* transform-origin is set inline (positionMenu) so it grows from the click corner */
+  animation: rig-menu-in .11s cubic-bezier(.2,.85,.25,1); }
+@keyframes rig-menu-in { from { opacity: 0; transform: scale(.9); }
+  to { opacity: 1; transform: none; } }
+.rig-menu__title { margin: 0 0 var(--s1); padding: 0 0.5em var(--s2);
+  font-size: var(--fs-2xs); letter-spacing: 0.18em; color: var(--muted);
+  border-bottom: 1px solid rgba(255,255,255,.06); }
+.rig-menu__item { position: relative; text-align: left; font-family: var(--font-mono);
+  font-size: var(--fs-sm); color: var(--ink-dim); background: transparent; border: 0;
+  border-radius: var(--r-sm); padding: 0.55em 0.8em 0.55em 1.55em; cursor: pointer;
+  transition: color .12s, background .12s; }
+.rig-menu__item::before { content: ""; position: absolute; left: 0.75em; top: 50%;
+  width: 5px; height: 5px; margin-top: -2.5px; border-radius: 999px;
+  background: var(--line-2); transition: background .12s, box-shadow .12s; }
+.rig-menu__item:hover { color: var(--ink); background: rgba(255,255,255,.05); }
+.rig-menu__item:hover::before { background: var(--ink-dim); }
+.rig-menu__item.is-on { color: var(--trace); background: rgba(94,242,166,.1); font-weight: 600; }
+.rig-menu__item.is-on::before { background: var(--trace); box-shadow: 0 0 8px var(--trace); }
+.rig-menu__note { margin: 0; padding: 0.4em 0.6em; font-size: var(--fs-2xs); color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .rig-menu { animation: none; } }
+
+/* generator */
+.twin__genlede { margin: 0 0 var(--s4); font-size: var(--fs-2xs); color: var(--muted);
+  line-height: var(--lh-body); overflow-wrap: anywhere; }
+.twin__genlede b { color: var(--ink); }
+.twin__ctl-label { display: block; margin: 0 0 var(--s2); }
+.twin__ctl-label--gap { margin-top: var(--s4); }
+.twin__conds { display: block; }
+.twin__conds .source-switch__seg { flex-wrap: wrap; }
+.twin__rpm { display: block; margin-top: var(--s4); }
+.twin__rpm-input { width: 100%; margin-top: var(--s2); padding: 0.5em 0.7em;
+  background: var(--panel-2, #161e22); border: 1px solid var(--line-2); border-radius: var(--r-xs);
+  color: var(--ink); font-family: var(--font-mono); font-size: var(--fs-sm); }
+.twin__rpm-input:focus { outline: none; border-color: var(--trace); box-shadow: 0 0 8px var(--ok-soft); }
+.twin__rpm-input:disabled { opacity: 0.55; }
+.twin__actions { margin-top: var(--s4); }
+.twin__actions .btn { width: 100%; justify-content: center; }
+.btn--stop { background: var(--crit); border-color: var(--crit); color: #fff; }
+.twin__status { margin-top: var(--s5); }
+.twin__on { color: var(--trace); font-weight: 600; }
+.twin__file { overflow-wrap: anywhere; }
+
+/* raw waveform */
+.twin__wave-canvas { width: 100%; height: 180px; display: block; }
+
+/* active source */
+.twin__active { margin: var(--s3) 0 var(--s4); font-size: var(--fs-sm); color: var(--ink); }
 .twin__active b { color: var(--trace); font-weight: 600; }
-.twin__hint { margin-top: var(--s3); font-size: var(--fs-2xs); color: var(--muted);
-  letter-spacing: 0.03em; overflow-wrap: anywhere; }
 .twin__src { padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
 .twin__src:last-child { border-bottom: 0; }
 .twin__src.is-active { position: relative; }
@@ -56,8 +122,10 @@
   color: var(--trace); }
 .twin__src-desc { margin-top: 0.3rem; font-size: var(--fs-2xs); color: var(--muted);
   line-height: var(--lh-body); overflow-wrap: anywhere; }
+
 @media (max-width: 760px) {
-  .twin { grid-template-columns: 1fr; grid-template-areas: "control" "about" "feed"; }
+  .twin { grid-template-columns: 1fr;
+    grid-template-areas: "rig" "generator" "wave" "about" "feed"; }
 }
 
 /* layout grid */

@@ -14,6 +14,15 @@
   <link rel="stylesheet" href="styles/base.css">
   <link rel="stylesheet" href="styles/dashboard.css">
   <link rel="stylesheet" href="styles/account.css">
+  <!-- three.js (vendored, no CDN dependency) resolved for three-rig.js -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/js/vendor/three.module.min.js",
+      "three/addons/": "/js/vendor/"
+    }
+  }
+  </script>
 </head>
 <body>
   <div class="field-bg" aria-hidden="true"></div>
@@ -47,6 +56,7 @@
         <h1 class="h2 dash-title">Digital Twin</h1>
       </div>
       <div class="dash-head__tools">
+        <span class="badge sim-badge" id="twin-simbadge" hidden>SIMULATED</span>
         <span class="led" id="twin-led"><span class="led__dot"></span><span id="twin-led-txt">connecting</span></span>
       </div>
     </div>
@@ -56,21 +66,77 @@
       folder. Flip the live source here and everything downstream follows, with no code change.</p>
 
     <div class="twin">
-      <!-- source control -->
-      <section class="panel twin__control" aria-label="Active input source">
-        <div class="panel__head"><span class="panel__title"><span class="panel__dot"></span>ACTIVE SOURCE</span></div>
-        <div class="panel__body">
-          <div class="source-switch source-switch--lg" id="source-switch" hidden></div>
-          <p class="twin__active mono" id="twin-active">resolving active source...</p>
-          <p class="twin__hint mono" id="twin-hint">Switching baseline-marks the new folder, so only NEW
-            readings are diagnosed -- no backlog replay.</p>
+      <!-- interactive 3D rig: click parts to configure the twin -->
+      <section class="panel twin__rig" aria-label="Interactive 3D rig">
+        <div class="panel__head"><span class="panel__title"><span class="panel__dot"></span>ZHT1 RIG &middot; CLICK TO CONFIGURE</span>
+          <span class="twin__rig-hint mono">drag to rotate &middot; bearing = condition &middot; shaft = rpm &middot; weight = load</span>
+        </div>
+        <div class="panel__body twin__rig-body">
+          <canvas id="twin-rig" class="twin__rig-canvas" aria-label="Interactive 3D model of the ZHT1 rig"></canvas>
+          <p class="twin__rig-fallback mono" id="rig-fallback" hidden>3D view needs WebGL --
+            use the controls below to configure the twin.</p>
         </div>
       </section>
 
-      <!-- what the two sources are -->
-      <section class="panel twin__about" aria-label="Sources">
-        <div class="panel__head"><span class="panel__title"><span class="panel__dot"></span>THE TWO SOURCES</span></div>
+      <!-- twin generator: the controls (mirror the 3D rig; the accessible fallback) -->
+      <section class="panel twin__gen" aria-label="Twin generator">
+        <div class="panel__head"><span class="panel__title"><span class="panel__dot"></span>TWIN GENERATOR</span></div>
         <div class="panel__body">
+          <p class="twin__genlede mono">Configure on the 3D rig above or here, then start the twin. It
+            emits a fresh OROS reading immediately, then one every <b id="twin-cadence">5 min</b> -- each
+            runs the full pipeline and shows on the Dashboard, Workbench and below.</p>
+
+          <p class="source-switch__label mono twin__ctl-label">CONDITION TO RECREATE</p>
+          <div class="source-switch source-switch--lg twin__conds" id="condition-switch" role="group"
+               aria-label="Condition to recreate"></div>
+
+          <p class="source-switch__label mono twin__ctl-label">SHAFT LOAD</p>
+          <div class="source-switch source-switch--lg twin__conds" id="load-switch" role="group"
+               aria-label="Shaft load"></div>
+
+          <label class="twin__rpm" for="twin-rpm">
+            <span class="source-switch__label mono twin__ctl-label">SHAFT RPM</span>
+            <input type="number" id="twin-rpm" class="twin__rpm-input mono" inputmode="numeric"
+                   min="300" max="3000" step="1" placeholder="2002"
+                   aria-label="Shaft rpm for the twin readings">
+          </label>
+
+          <p class="source-switch__label mono twin__ctl-label twin__ctl-label--gap">EMIT INTERVAL</p>
+          <div class="source-switch source-switch--lg twin__conds" id="interval-switch" role="group"
+               aria-label="Emit interval"></div>
+
+          <div class="twin__actions">
+            <button type="button" class="btn btn--solid" id="twin-toggle" disabled>Start twin</button>
+          </div>
+
+          <dl class="readout twin__status" id="twin-status">
+            <dt>state</dt><dd id="tw-state">idle</dd>
+            <dt>condition</dt><dd id="tw-cond">--</dd>
+            <dt>load</dt><dd id="tw-load">--</dd>
+            <dt>cadence</dt><dd id="tw-cadence">--</dd>
+            <dt>emitted</dt><dd id="tw-emitted">0</dd>
+            <dt>next reading</dt><dd id="tw-next">--</dd>
+            <dt>last file</dt><dd id="tw-file" class="twin__file">--</dd>
+          </dl>
+        </div>
+      </section>
+
+      <!-- raw signal the twin just produced -->
+      <section class="panel twin__wave" aria-label="Raw twin signal">
+        <div class="panel__head"><span class="panel__title"><span class="panel__dot"></span>RAW SIGNAL &middot; ACCELEROMETER</span></div>
+        <div class="panel__body">
+          <canvas id="twin-wave" class="twin__wave-canvas" aria-label="Raw accelerometer waveform"></canvas>
+          <p class="dash__placeholder mono" id="wave-ph">The raw time-domain waveform of the twin's last
+            emitted reading appears here.</p>
+        </div>
+      </section>
+
+      <!-- active source + what the two sources are -->
+      <section class="panel twin__about" aria-label="Sources">
+        <div class="panel__head"><span class="panel__title"><span class="panel__dot"></span>ACTIVE SOURCE</span></div>
+        <div class="panel__body">
+          <div class="source-switch" id="source-switch" hidden></div>
+          <p class="twin__active mono" id="twin-active">resolving active source...</p>
           <div class="twin__src" data-src="nvgate">
             <p class="twin__src-name">NVGate Rig</p>
             <p class="twin__src-desc mono">The real ZHT1 bench. The NVGate bridge drops exported OROS
@@ -79,10 +145,14 @@
           <div class="twin__src" data-src="twin">
             <p class="twin__src-name">Digital Twin</p>
             <p class="twin__src-desc mono">A synthetic source emitting OROS <span class="mono">.txt</span>
-              recordings in the same format as the rig -- run the full stack offline, with no hardware.</p>
+              in the rig's format -- run the full stack offline, no hardware. Starting the generator
+              switches the live source here automatically.</p>
           </div>
         </div>
       </section>
+
+      <!-- context menu opened by clicking a rig part -->
+      <div class="rig-menu" id="rig-menu" role="menu" hidden></div>
 
       <!-- live feed from the active source -->
       <section class="panel twin__feed" aria-label="Live feed">
@@ -120,6 +190,10 @@
   <script src="js/account.js"></script>
   <script src="js/lib/nav.js"></script>
   <script src="js/lib/ws.js"></script>
+  <script src="js/lib/charts.js"></script>
+  <!-- 3D rig (ES module, deferred): sets window.PrismRig before twin.js's
+       DOMContentLoaded boot runs. Degrades to the 2D controls if it fails. -->
+  <script type="module" src="js/lib/three-rig.js"></script>
   <script src="js/twin.js"></script>
 </body>
 </html>

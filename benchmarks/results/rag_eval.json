@@ -1,0 +1,607 @@
+{
+  "aggregate": {
+    "k": 4,
+    "n_queries": 24,
+    "hit_rate_at_k": 0.9166666666666666,
+    "precision_at_k": 0.59375,
+    "recall_at_k": 0.6875,
+    "mrr": 0.7291666666666666,
+    "ndcg_at_k": 0.7859156263643884,
+    "mean_top1_similarity": 0.5862444191699675,
+    "retrieval_latency_ms_mean": 861.5669833334323,
+    "retrieval_latency_ms_p95": 1921.5107899995928,
+    "citation_coverage": 1.0,
+    "context_relevance": 0.6262092923327284,
+    "hallucinated_sources": 0,
+    "index": {
+      "documents": 28,
+      "chunks": 242,
+      "approx_tokens": 20638,
+      "embed_model": "all-MiniLM-L6-v2",
+      "embed_dim": 384,
+      "chunk_chars": 800,
+      "chunk_overlap": 150
+    }
+  },
+  "per_query": [
+    {
+      "q": "How is BPFO ball pass frequency outer race calculated?",
+      "retrieved": [
+        "bearing_datasheet.txt",
+        "bearing_fault_frequencies.txt",
+        "fault_types_and_frequencies.md",
+        "iiot_digital_twin_context.md"
+      ],
+      "gold": [
+        "bearing_fault_frequencies.txt",
+        "fault_types_and_frequencies.md"
+      ],
+      "rel": [
+        0,
+        1,
+        1,
+        0
+      ],
+      "hit": 1,
+      "precision_at_k": 0.5,
+      "recall_at_k": 1.0,
+      "rr": 0.5,
+      "ndcg_at_k": 0.6934264036172708
+    },
+    {
+      "q": "What does an inner race fault BPFI look like in the envelope spectrum?",
+      "retrieved": [
+        "bearing_fault_frequencies.txt",
+        "bearing_fault_frequencies.txt",
+        "fault_types_and_frequencies.md",
+        "bearing_fault_kb.txt"
+      ],
+      "gold": [
+        "fault_types_and_frequencies.md",
+        "bearing_fault_kb.txt",
+        "bearing_fault_frequencies.txt"
+      ],
+      "rel": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "hit": 1,
+      "precision_at_k": 1.0,
+      "recall_at_k": 1.0,
+      "rr": 1.0,
+      "ndcg_at_k": 1.0
+    },
+    {
+      "q": "What are the ISO 20816 vibration severity zones A B C D?",
+      "retrieved": [
+        "iso_20816_severity_zones.txt",
+        "signal_processing_fundamentals.md",
+        "iso_20816_severity_zones.txt",
+        "iso_standards_and_severity.md"
+      ],
+      "gold": [
+        "iso_20816_severity_zones.txt",
+        "iso_standards_and_severity.md",
+        "iso_vibration_standards.txt"
+      ],
+      "rel": [
+        1,
+        0,
+        1,
+        1
+      ],
+      "hit": 1,
+      "precision_at_k": 0.75,
+      "recall_at_k": 0.6666666666666666,
+      "rr": 1.0,
+      "ndcg_at_k": 0.9060254355346823
+    },
+    {
+      "q": "Recommended maintenance action for an outer race bearing fault",
+      "retrieved": [
+        "bearing_fault_kb.txt",
+        "maintenance_actions.txt",
+        "maintenance_actions.txt",
+        "maintenance_and_operations.md"
+      ],
+      "gold": [
+        "maintenance_actions.txt",
+        "maintenance_and_operations.md",
+        "fault_severity_thresholds.txt"
+      ],
+      "rel": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "hit": 1,
+      "precision_at_k": 0.75,
+      "recall_at_k": 0.6666666666666666,
+      "rr": 0.5,
+      "ndcg_at_k": 0.7328286204777911
+    },
+    {
+      "q": "How does bearing fault severity progress over time?",
+      "retrieved": [
+        "fault_types_and_frequencies.md",
+        "iso_vibration_standards.txt",
+        "iso_standards_and_severity.md",
+        "bearing_fundamentals.md"
+      ],
+      "gold": [
+        "fault_progression_guide.txt",
+        "maintenance_and_operations.md"
+      ],
+      "rel": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "hit": 0,
+      "precision_at_k": 0.0,
+      "recall_at_k": 0.0,
+      "rr": 0.0,
+      "ndcg_at_k": 0.0
+    },
+    {
+      "q": "What lubrication is recommended for the rotor bearings?",
+      "retrieved": [
+        "lubrication_guide.txt",
+        "lubrication_guide.txt",
+        "lubrication_guide.txt",
+        "bearing_datasheet.txt"
+      ],
+      "gold": [
+        "lubrication_guide.txt",
+        "maintenance_and_operations.md"
+      ],
+      "rel": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "hit": 1,
+      "precision_at_k": 0.75,
+      "recall_at_k": 0.5,
+      "rr": 1.0,
+      "ndcg_at_k": 1.0
+    },
+    {
+      "q": "How do I balance a rotor and what causes 1X unbalance?",
+      "retrieved": [
+        "rotor_balancing.txt",
+        "rotor_dynamics_and_shaft_analysis.md",
+        "rotor_balancing.txt",
+        "maintenance_actions.txt"
+      ],
+      "gold": [
+        "rotor_balancing.txt",
+        "rotor_dynamics_and_shaft_analysis.md"
+      ],
+      "rel": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "hit": 1,
+      "precision_at_k": 0.75,
+      "recall_at_k": 1.0,
+      "rr": 1.0,
+      "ndcg_at_k": 1.0
+    },
+    {
+      "q": "What is the Hilbert envelope analysis and demodulation used for?",
+      "retrieved": [
+        "prism_system_overview.txt",
+        "signal_processing_fundamentals.md",
+        "signal_processing_fundamentals.md",
+        "signal_processing_fundamentals.md"
+      ],
+      "gold": [
+        "signal_processing_fundamentals.md",
+        "advanced_signal_processing.md"
+      ],
+      "rel": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "hit": 1,
+      "precision_at_k": 0.75,
+      "recall_at_k": 0.5,
+      "rr": 0.5,
+      "ndcg_at_k": 0.7328286204777911
+    },
+    {
+      "q": "What is spectral kurtosis and the kurtogram?",
+      "retrieved": [
+        "advanced_signal_processing.md",
+        "advanced_signal_processing.md",
+        "advanced_signal_processing.md",
+        "advanced_signal_processing.md"
+      ],
+      "gold": [
+        "advanced_signal_processing.md",
+        "signal_processing_fundamentals.md"
+      ],
+      "rel": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "hit": 1,
+      "precision_at_k": 1.0,
+      "recall_at_k": 0.5,
+      "rr": 1.0,
+      "ndcg_at_k": 1.0
+    },
+    {
+      "q": "Operating speed and load limits of the ZHT1 bench",
+      "retrieved": [
+        "bearing_datasheet.txt",
+        "zht1_operating_limits.txt",
+        "iso_vibration_standards.txt",
+        "bearing_datasheet.txt"
+      ],
+      "gold": [
+        "zht1_operating_limits.txt",
+        "zht1_manual_chunks.txt"
+      ],
+      "rel": [
+        0,
+        1,
+        0,
+        0
+      ],
+      "hit": 1,
+      "precision_at_k": 0.25,
+      "recall_at_k": 0.5,
+      "rr": 0.5,
+      "ndcg_at_k": 0.6309297535714575
+    },
+    {
+      "q": "How are the ZHT1 accelerometer sensors calibrated?",
+      "retrieved": [
+        "fault_severity_thresholds.txt",
+        "data_acquisition_instrumentation.md",
+        "rotor_dynamics_and_shaft_analysis.md",
+        "iso_standards_and_severity.md"
+      ],
+      "gold": [
+        "zht1_sensor_calibration.txt",
+        "data_acquisition_instrumentation.md"
+      ],
+      "rel": [
+        0,
+        1,
+        0,
+        0
+      ],
+      "hit": 1,
+      "precision_at_k": 0.25,
+      "recall_at_k": 0.5,
+      "rr": 0.5,
+      "ndcg_at_k": 0.6309297535714575
+    },
+    {
+      "q": "What model architecture does PRISM use for fault classification?",
+      "retrieved": [
+        "ml_model_architecture.md",
+        "prism_system_architecture.md",
+        "prism_system_architecture.md",
+        "ml_model_architecture.md"
+      ],
+      "gold": [
+        "ml_model_architecture.md",
+        "prism_system_architecture.md",
+        "prism_system_overview.txt"
+      ],
+      "rel": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "hit": 1,
+      "precision_at_k": 1.0,
+      "recall_at_k": 0.6666666666666666,
+      "rr": 1.0,
+      "ndcg_at_k": 1.0
+    },
+    {
+      "q": "How does the explainability XAI layer work, SHAP and occlusion?",
+      "retrieved": [
+        "xai_explainability.md",
+        "xai_explainability.md",
+        "xai_explainability.md",
+        "xai_explainability.md"
+      ],
+      "gold": [
+        "xai_explainability.md"
+      ],
+      "rel": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "hit": 1,
+      "precision_at_k": 1.0,
+      "recall_at_k": 1.0,
+      "rr": 1.0,
+      "ndcg_at_k": 1.0
+    },
+    {
+      "q": "What is the cage fault FTF fundamental train frequency?",
+      "retrieved": [
+        "fault_types_and_frequencies.md",
+        "bearing_fault_frequencies.txt",
+        "prism_system_overview.txt",
+        "prism_system_overview.txt"
+      ],
+      "gold": [
+        "fault_types_and_frequencies.md",
+        "bearing_fault_frequencies.txt",
+        "bearing_datasheet.txt"
+      ],
+      "rel": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "hit": 1,
+      "precision_at_k": 0.5,
+      "recall_at_k": 0.6666666666666666,
+      "rr": 1.0,
+      "ndcg_at_k": 1.0
+    },
+    {
+      "q": "Ball spin frequency BSF and rolling element defect signature",
+      "retrieved": [
+        "bearing_fault_frequencies.txt",
+        "prism_system_overview.txt",
+        "fault_types_and_frequencies.md",
+        "bearing_datasheet.txt"
+      ],
+      "gold": [
+        "fault_types_and_frequencies.md",
+        "bearing_fault_frequencies.txt"
+      ],
+      "rel": [
+        1,
+        0,
+        1,
+        0
+      ],
+      "hit": 1,
+      "precision_at_k": 0.5,
+      "recall_at_k": 1.0,
+      "rr": 1.0,
+      "ndcg_at_k": 0.9197207891481876
+    },
+    {
+      "q": "What sampling rate and anti-aliasing for vibration data acquisition?",
+      "retrieved": [
+        "signal_processing_fundamentals.md",
+        "signal_processing_fundamentals.md",
+        "advanced_signal_processing.md",
+        "prism_system_overview.txt"
+      ],
+      "gold": [
+        "data_acquisition_instrumentation.md",
+        "zht1_sensor_calibration.txt"
+      ],
+      "rel": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "hit": 0,
+      "precision_at_k": 0.0,
+      "recall_at_k": 0.0,
+      "rr": 0.0,
+      "ndcg_at_k": 0.0
+    },
+    {
+      "q": "How does the RAG advisor ground its advice and cite sources?",
+      "retrieved": [
+        "prism_system_overview.txt",
+        "rag_advisor_system.md",
+        "rag_advisor_system.md",
+        "rag_advisor_system.md"
+      ],
+      "gold": [
+        "rag_advisor_system.md",
+        "prism_system_architecture.md"
+      ],
+      "rel": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "hit": 1,
+      "precision_at_k": 0.75,
+      "recall_at_k": 0.5,
+      "rr": 0.5,
+      "ndcg_at_k": 0.7328286204777911
+    },
+    {
+      "q": "What is a digital twin and IIoT context for the bench?",
+      "retrieved": [
+        "iiot_digital_twin_context.md",
+        "iiot_digital_twin_context.md",
+        "console_usage_guide.md",
+        "iiot_digital_twin_context.md"
+      ],
+      "gold": [
+        "iiot_digital_twin_context.md"
+      ],
+      "rel": [
+        1,
+        1,
+        0,
+        1
+      ],
+      "hit": 1,
+      "precision_at_k": 0.75,
+      "recall_at_k": 1.0,
+      "rr": 1.0,
+      "ndcg_at_k": 0.9674679834891693
+    },
+    {
+      "q": "Critical speed and shaft resonance in rotor dynamics",
+      "retrieved": [
+        "zht1_manual_chunks.txt",
+        "rotor_dynamics_and_shaft_analysis.md",
+        "zht1_operating_limits.txt",
+        "rotor_dynamics_and_shaft_analysis.md"
+      ],
+      "gold": [
+        "rotor_dynamics_and_shaft_analysis.md"
+      ],
+      "rel": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "hit": 1,
+      "precision_at_k": 0.5,
+      "recall_at_k": 1.0,
+      "rr": 0.5,
+      "ndcg_at_k": 0.6509209298071326
+    },
+    {
+      "q": "Bearing geometry pitch diameter ball count contact angle datasheet",
+      "retrieved": [
+        "bearing_fundamentals.md",
+        "bearing_fundamentals.md",
+        "bearing_datasheet.txt",
+        "prism_system_overview.txt"
+      ],
+      "gold": [
+        "bearing_datasheet.txt",
+        "bearing_fundamentals.md"
+      ],
+      "rel": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "hit": 1,
+      "precision_at_k": 0.75,
+      "recall_at_k": 1.0,
+      "rr": 1.0,
+      "ndcg_at_k": 1.0
+    },
+    {
+      "q": "When should I shut down the machine, alarm vibration thresholds",
+      "retrieved": [
+        "iso_20816_severity_zones.txt",
+        "zht1_operating_limits.txt",
+        "iso_standards_and_severity.md",
+        "iso_20816_severity_zones.txt"
+      ],
+      "gold": [
+        "fault_severity_thresholds.txt",
+        "iso_standards_and_severity.md",
+        "zht1_operating_limits.txt"
+      ],
+      "rel": [
+        0,
+        1,
+        1,
+        0
+      ],
+      "hit": 1,
+      "precision_at_k": 0.5,
+      "recall_at_k": 0.6666666666666666,
+      "rr": 0.5,
+      "ndcg_at_k": 0.6934264036172708
+    },
+    {
+      "q": "How do I use the PRISM console workbench to analyze a reading?",
+      "retrieved": [
+        "console_usage_guide.md",
+        "prism_system_overview.txt",
+        "data_acquisition_instrumentation.md",
+        "prism_system_architecture.md"
+      ],
+      "gold": [
+        "console_usage_guide.md"
+      ],
+      "rel": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "hit": 1,
+      "precision_at_k": 0.25,
+      "recall_at_k": 1.0,
+      "rr": 1.0,
+      "ndcg_at_k": 1.0
+    },
+    {
+      "q": "What are the fundamentals of rolling element bearings?",
+      "retrieved": [
+        "bearing_fundamentals.md",
+        "iso_standards_and_severity.md",
+        "bearing_fundamentals.md",
+        "iiot_digital_twin_context.md"
+      ],
+      "gold": [
+        "bearing_fundamentals.md",
+        "bearing_datasheet.txt"
+      ],
+      "rel": [
+        1,
+        0,
+        1,
+        0
+      ],
+      "hit": 1,
+      "precision_at_k": 0.5,
+      "recall_at_k": 0.5,
+      "rr": 1.0,
+      "ndcg_at_k": 0.9197207891481876
+    },
+    {
+      "q": "Velocity RMS mm/s overall vibration measurement",
+      "retrieved": [
+        "iiot_digital_twin_context.md",
+        "iso_vibration_standards.txt",
+        "iso_20816_severity_zones.txt",
+        "iso_standards_and_severity.md"
+      ],
+      "gold": [
+        "iso_standards_and_severity.md",
+        "iso_vibration_standards.txt",
+        "signal_processing_fundamentals.md"
+      ],
+      "rel": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "hit": 1,
+      "precision_at_k": 0.5,
+      "recall_at_k": 0.6666666666666666,
+      "rr": 0.5,
+      "ndcg_at_k": 0.6509209298071326
+    }
+  ]
+}

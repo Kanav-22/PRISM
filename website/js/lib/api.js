@@ -60,9 +60,14 @@
     diagnoses: function (limit)     { return jget("/diagnoses?limit=" + (limit || 20)); },
     latest:    function ()          { return jget("/diagnoses/latest"); },
     report:    function (id)        { return jget("/diagnoses/" + id + "/report"); },
+    // model-vs-physics + XAI for an already-processed reading (no re-upload)
+    explainStored: function (id)    { return jget("/diagnoses/" + id + "/explain"); },
     // live input source (NVGate rig vs digital twin) -- hard switch
     getSource: function ()          { return jget("/api/source"); },
     setSource: function (name)      { return jbody("POST", "/api/source", { source: name }); },
+    // digital twin engine: status + start/stop (start also switches source to twin)
+    getTwin:   function ()          { return jget("/api/twin"); },
+    setTwin:   function (body)      { return jbody("POST", "/api/twin", body || {}); },
     diagnose:  function (file, rpm) { return jpostFile("/api/diagnose", file, rpm); },
     explain:   function (file, rpm) { return jpostFile("/api/explain", file, rpm); },
     // RAG advisor chatbot (grounded, cited); optional context = current reading

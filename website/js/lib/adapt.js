@@ -59,10 +59,12 @@
       envelope: spec(c.envelope, faults),
       orbit: c.orbit ? { x: c.orbit.x, y: c.orbit.y, unit: c.orbit.unit } : null,
       // raw passthrough chart payloads (already normalized by build_web_report)
+      waveform: c.waveform || null,   // raw time-domain trace {y, fs, dur_ms}
       spectrogram: c.spectrogram || null,
       sk: c.sk || null,
       cepstrum: c.cepstrum || null,
-      attribution: c.attribution || null
+      attribution: c.attribution || null,
+      emd: c.emd || null               // EEMD intrinsic mode functions (IMF stack)
     };
   }
 

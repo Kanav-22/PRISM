@@ -22,7 +22,7 @@
   //   moment it flows again -- distinct from 'connected', which only tracks the
   //   socket (which stays open while the rig is idle).
   var state = { connected: false, latest: null, feed: [], nextRetryAt: null,
-                source: null, idle: false, lastReadingAt: null };
+                source: null, idle: false, lastReadingAt: null, twin: null };
   var ws = null, backoff = 1000, timer = null, heartbeat = null;
   var MAX_FEED = 50;
   // How long without a new reading before the stream is considered PAUSED.
@@ -71,6 +71,8 @@
       state.idle = false;
     } else if (msg.event === "source") {
       state.source = msg.active || null;   // another client (or this one) switched
+    } else if (msg.event === "twin") {
+      state.twin = msg.status || null;     // digital-twin engine status + waveform
     } else {
       return;
     }

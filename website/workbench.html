@@ -71,6 +71,15 @@
           <p class="wb-live__status mono" id="wb-live-status" role="status" aria-live="polite">
             upload an OROS .txt recording to run the real physics diagnosis
           </p>
+          <div class="wb-follow" id="wb-follow" hidden>
+            <button type="button" class="wb-follow__toggle" id="wb-follow-toggle"
+                    role="switch" aria-checked="false">
+              <span class="wb-follow__dot"></span>
+              <span class="wb-follow__txt">Follow live readings</span>
+            </button>
+            <span class="badge sim-badge" id="wb-simbadge" hidden>SIMULATED</span>
+            <span class="wb-follow__hint mono" id="wb-follow-hint"></span>
+          </div>
         </div>
       </div>
     </section>
@@ -178,6 +187,17 @@
           <span class="panel__title"><span class="panel__dot"></span>CEPSTRUM</span>
         </header>
         <div class="panel__body"><canvas class="wb-chart" id="wb-cep"></canvas></div>
+      </section>
+
+      <!-- emd / eemd intrinsic mode functions -->
+      <section class="panel wb-panel wb-panel--emd" data-panel="emd" data-title="EMD / EEMD">
+        <header class="panel__head">
+          <span class="panel__title"><span class="panel__dot" style="background:var(--ion)"></span>EMD / EEMD &middot; INTRINSIC MODES</span>
+        </header>
+        <div class="panel__body">
+          <canvas class="wb-chart" id="wb-emd"></canvas>
+          <p class="wb-emd__sub mono" id="wb-emd-sub">ensemble empirical mode decomposition -- adaptive impulse modes</p>
+        </div>
       </section>
 
       <!-- attribution -->
@@ -300,6 +320,7 @@
   <script src="js/account.js"></script>
   <script src="js/lib/nav.js"></script>
   <script src="js/lib/adapt.js"></script>
+  <script src="js/lib/ws.js"></script>
   <script src="js/lib/chat.js"></script>
   <script src="js/workbench.js"></script>
 </body>

@@ -1,0 +1,1620 @@
+% =============================================================================
+% PRISM -- IEEE journal-style paper (IEEEtran), extended edition.
+% Compile from this directory (docs/paper): pdflatex prism_ieee.tex  (run twice)
+% Figures: 5 are generated from the production code by  python make_figs.py
+% (into figs/); the rest are the real benchmark charts, found via graphicspath
+% at ../../benchmarks/results/charts/.
+% Every number is read from benchmarks/results/*.json, config/config.yaml, or
+% REPORT_CORRECTIONS.md (the verified-values memo) -- nothing is invented.
+% =============================================================================
+\documentclass[journal]{IEEEtran}
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage[caption=false,font=footnotesize]{subfig}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
+\graphicspath{{./}{figs/}{../../benchmarks/results/charts/}}
+
+\newcommand{\prism}{PRISM}
+
+\begin{document}
+
+\title{Reliability-Gated Fusion of Physics, Deep-Learning, and Signal-Processing
+Experts for Bearing and Rotor Health Monitoring on a Laboratory Test Bench}
+
+% TODO: fill in full author names, affiliation, and mentor before submission.
+\author{Kanav~\textit{(author)},
+        \textit{Mentor name (supervisor)}%
+\thanks{The authors are with the Department of Mechanical Engineering
+(affiliation placeholder). Manuscript prepared July 2026. Code and evaluation
+artifacts for the system described here are maintained in the \prism{}
+repository; all reported metrics are regenerable from the included benchmark
+scripts, and the five system figures are produced directly by the production
+code paths (\texttt{docs/paper/make\_figs.py}).}}
+
+\markboth{Preprint -- prepared in IEEE Transactions style, July 2026}%
+{Kanav \MakeLowercase{\textit{et al.}}: Reliability-Gated Expert Fusion for Bearing and Rotor Health Monitoring}
+
+\maketitle
+
+\begin{abstract}
+Deep networks now post near-saturated scores on public bearing-fault benchmarks,
+yet they remain difficult to trust in deployment: their confidence is rarely
+calibrated, their failures are silent, and their reasoning is opaque. Classical
+envelope-analysis physics has the opposite character. It is precise and
+falsifiable, but so conservative that weak fault signatures go uncalled. This
+paper presents \prism{}, a health-monitoring system for the ZHT1 laboratory
+rotor test bench that refuses to choose between the two. Three independently
+derived experts---an envelope-physics engine built from bearing geometry alone,
+a transformer trained on raw vibration waveforms, and a signal-processing
+expert built on spectral kurtosis, kurtogram band selection, and cepstral
+analysis---each score every recording, and a condition-aware gate weights them
+by per-recording reliability signals. Disagreement between experts is surfaced
+to the operator rather than hidden. On Case Western Reserve University (CWRU)
+data under strict leave-one-load-out validation, the physics expert never
+false-alarms on healthy recordings (specificity 1.00; fault-frequency
+localization error 1.44\,Hz) but misses ball faults entirely, while the
+transformer is the best-calibrated of twelve benchmarked models (log-loss
+0.135) with accuracy statistically tied to the leaders---an empirical
+demonstration that neither expert suffices alone. Transferred to the
+physics-labelled test bench, the model reaches a mean leave-one-speed-out
+macro-F1 of 0.992. Frequency-band explanations are quantitatively faithful
+(comprehensiveness 0.836, stability 0.970) and localize on the physically
+correct impact-resonance band; maintenance advice is retrieval-grounded with
+zero fabricated citations. A Python digital twin synthesizes faulted
+recordings into the same live pipeline for end-to-end validation, with a hard
+guard that keeps synthetic data out of training.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Bearing fault diagnosis, condition monitoring, envelope analysis, spectral
+kurtosis, kurtogram, transformer networks, transfer learning, mixture of
+experts, model calibration, explainable AI, retrieval-augmented generation,
+digital twin.
+\end{IEEEkeywords}
+
+\IEEEpeerreviewmaketitle
+
+% =============================================================================
+\section{Introduction}
+\IEEEPARstart{R}{olling-element} bearings fail more machines than any other
+single component, and the vibration they emit before failing is one of the
+best-understood signals in machine diagnostics. A localized defect on a race
+or rolling element produces a train of impacts at a frequency computable from
+the bearing's geometry and shaft speed; each impact rings a structural
+resonance, and demodulating that resonance recovers the fault frequency
+\cite{mcfadden1984,randall2011tutorial}. This physics has been settled for
+forty years. What has changed in the last decade is the arrival of deep
+networks that classify faults directly from the raw waveform, frequently
+reporting accuracies above 99\% on the Case Western Reserve University (CWRU)
+benchmark \cite{cwru,smithrandall2015,zhao2019deep,lei2020review}.
+
+Practitioners have learned to read those numbers skeptically. Smith and
+Randall's forensic study of CWRU showed that many published results depend on
+evaluation protocols that leak operating conditions---or even overlapping
+signal windows---between training and test sets \cite{smithrandall2015}. And
+even a model that genuinely generalizes presents a deployment problem that
+accuracy does not measure: when it is wrong, it is wrong silently, with no
+mechanism by which an operator could notice. Its softmax confidence is not
+that mechanism unless it is calibrated, which modern networks' confidences
+usually are not \cite{guo2017calibration}. A maintenance decision built on a
+single black-box verdict inherits all of that model's blind spots at once,
+and in a monitoring context the blind spots are precisely the rare, expensive
+events the system exists to catch.
+
+The classical alternative has the opposite failure mode. An envelope-analysis
+engine derived from bearing geometry is transparent and falsifiable---every
+claim it makes can be checked against a spectrum by a human with the
+datasheet---but a well-tuned one is deliberately conservative. It confirms a
+fault only when a harmonic series of the theoretical frequency stands clearly
+above the demodulated noise floor, which means weak or intermittent
+signatures, classically the ball-spin fault whose energy fades as the rolling
+element leaves the load zone, go uncalled. In our own evaluation the physics
+engine achieved perfect specificity on healthy recordings and located fault
+frequencies to within 1.44\,Hz, yet labelled every ball-fault recording
+``normal'' (Section~\ref{sec:results-physics}). Precision of that kind is
+valuable, but it cannot be the whole system either.
+
+This paper describes \prism{}, a monitoring system for the ZHT1 laboratory
+rotor test bench that treats these two views---together with a third,
+independent signal-processing expert---as \emph{co-equal experts} and fuses
+them with a condition-aware reliability gate. The design premise is simple:
+the experts fail differently, so the system should exploit all three and be
+honest about their disagreements. The premise is not merely architectural
+taste; Section~\ref{sec:results} shows it in data. On the recordings where our
+best model and our physics engine disagree, the model was right and physics
+was abstaining---and on the healthy recordings where a model might false-alarm,
+physics never did. A system that made either expert a silent subordinate
+would discard exactly the information an operator needs.
+
+Concretely, this paper makes the following contributions.
+\begin{enumerate}
+\item \textbf{A three-expert architecture with genuinely independent experts.}
+A physics expert derived from bearing geometry and envelope analysis (never
+trained, and never fitted against the model), a transformer classifier trained
+on raw waveforms, and a DSP expert built on spectral kurtosis, kurtogram band
+selection, cepstral rahmonics, and time-domain impulsiveness. Each emits a
+score vector over the same class space from the same in-memory signal
+(Sections~\ref{sec:physics}--\ref{sec:dsp}).
+\item \textbf{Reliability-gated fusion with surfaced dissent.} A deterministic,
+condition-aware gate converts per-recording reliability descriptors
+(shaft-line confidence, model entropy and anomaly, spectral-kurtosis peak,
+ISO~20816 zone) into expert weights. When experts disagree, the disagreement
+is reported to the operator as a first-class output, not resolved silently. A
+small learned gate with the same interface is scaffolded for when sufficient
+fault data exists (Section~\ref{sec:fusion}).
+\item \textbf{Calibration-first model selection under leakage-free validation.}
+A twelve-model benchmark (deep raw-waveform models against strong classical
+models on hand-crafted features) under leave-one-load-out cross-condition
+validation. The result is deliberately reported without inflation: the top
+tier is statistically tied on accuracy, and the transformer is selected not
+for headline accuracy but because it is the best-calibrated model in the
+field---the property the fusion gate actually consumes
+(Section~\ref{sec:results-model}).
+\item \textbf{Quantitatively validated explanations.} Frequency-band occlusion
+attributions are scored for faithfulness (comprehensiveness, sufficiency,
+deletion curves), stability, and sparsity, and closed against
+geometry-derived physics; the model is shown to attend to the physically
+correct impact-resonance band (Sections~\ref{sec:xai},
+\ref{sec:results-xai}).
+\item \textbf{A digital twin with synthetic-data governance.} A Python twin
+synthesizes per-condition fault signatures and emits them as native
+data-acquisition files into the same watched folder the real rig uses, so the
+entire pipeline can be validated end to end without hardware. A hard guard in
+the training data module refuses any synthetic recording, enforced by test
+(Section~\ref{sec:twin}).
+\end{enumerate}
+
+The system is deployed as a complete product---live folder watcher, FastAPI
+service, WebSocket feed, retrieval-grounded advisory text, and a zero-build
+web front end---and every number reported here is regenerable from committed
+benchmark scripts. We consider the honest negative results (the
+near-saturation of CWRU, the physics expert's ball-fault blindness, an
+unexplained undetectable defective case on one load condition of the rig) to
+be part of the contribution.
+
+The remainder of the paper is organized as follows.
+Section~\ref{sec:related} places the work in the literature.
+Section~\ref{sec:overview} gives the system's data flow, and
+Section~\ref{sec:bench} the test bench, datasets, and the governance rules
+that shaped the implementation. Sections~\ref{sec:physics}--\ref{sec:dsp}
+detail the three experts, Section~\ref{sec:fusion} the fusion gate,
+Sections~\ref{sec:xai}--\ref{sec:rag} the explanation and advisory layers,
+and Section~\ref{sec:twin} the digital twin. Section~\ref{sec:impl} covers
+the deployed implementation, Section~\ref{sec:results} the experimental
+results, and Sections~\ref{sec:discussion}--\ref{sec:conclusion} the
+discussion, limitations, and conclusions.
+
+% =============================================================================
+\section{Related Work}
+\label{sec:related}
+
+\subsection{Envelope Analysis and Demodulation-Band Selection}
+The impact-train model of a localized bearing defect and its recovery by
+envelope (high-frequency resonance) analysis date to McFadden and Smith
+\cite{mcfadden1984} and are consolidated in Randall and Antoni's tutorial
+\cite{randall2011tutorial,randallbook}. The kinematic fault frequencies
+(BPFO, BPFI, BSF, FTF) follow from geometry; the engineering difficulty is
+that the impacts themselves are broadband and weak, and their energy appears
+as amplitude modulation of whichever structural resonances they excite. The
+central practical question is therefore \emph{where} to demodulate. Ho and
+Randall \cite{ho2000} showed how strongly the answer conditions detection
+performance. Antoni's spectral kurtosis \cite{antoni2006sk,antoni2006skapp}
+made per-band impulsiveness measurable, and the fast kurtogram
+\cite{antoni2007kurtogram} turned band selection into an efficient search
+over a dyadic band tree. Cepstral analysis contributes an independent
+detector of periodic spectral structure, useful both for confirming harmonic
+families and for separating transfer-path effects from excitation
+\cite{randall2011tutorial}. \prism{}'s physics and DSP experts are built
+directly on this literature, with two additions we found necessary in
+practice: a shaft-harmonic precedence rule for bearings whose fault orders
+fall near integers, and a modulation-depth gate that rejects comb-like noise
+ripple in quiet kurtogram bands (Section~\ref{sec:physics}).
+
+\subsection{Learning-Based Diagnosis and Its Evaluation Problem}
+Deep architectures for vibration diagnosis span 1-D CNNs, temporal
+convolutional networks \cite{bai2018tcn}, and more recently attention models
+\cite{vaswani2017}; surveys \cite{zhao2019deep,lei2020review} document
+hundreds of variants. Reported CWRU accuracies cluster implausibly close to
+100\%, and Smith and Randall's benchmark study \cite{smithrandall2015}
+demonstrates why: random train/test splits over overlapping windows of the
+same recordings leak both condition and signal identity, so much of the
+literature measures memorization rather than diagnosis. Following that
+critique, all validation in this work holds out entire operating conditions
+(all recordings at a motor load, or at a shaft speed), with window assignment
+by recording so no window's neighbor crosses the split. The classical
+learners we benchmark against---random forests \cite{breiman2001}, extremely
+randomized trees \cite{geurts2006}, gradient boosting \cite{chen2016xgboost},
+kernel SVMs---remain the de facto industrial practice on hand-crafted
+vibration features, which is precisely why they are in the comparison.
+Transfer across domains is handled in the classical two-stage way
+\cite{pan2010transfer}: pretrain where labelled data is plentiful (CWRU),
+fine-tune on the target machine.
+
+\subsection{Fusion, Calibration, and Trust}
+Combining diagnostic evidence from several sources is a long-standing theme
+in multisensor fusion \cite{khaleghi2013fusion}, and gated combination of
+experts goes back to Jacobs et~al.\ \cite{jacobs1991moe}, with modern sparse
+variants scaling the idea to very large models \cite{shazeer2017moe}.
+\prism{} differs from a conventional mixture of experts in two respects.
+First, the experts are not interchangeable learners trained jointly: one is a
+fixed physical model, one is a trained network, and one is a deterministic
+DSP chain, kept independent precisely so their errors decorrelate. Joint
+training would optimize away exactly the redundancy the safety argument
+depends on. Second, the gate's input is not the signal but \emph{reliability
+descriptors}---how trustworthy each expert should be under the current
+operating condition. That choice leans on the calibration literature
+\cite{guo2017calibration}: a gate that weights a model by its own confidence
+is only sound if that confidence is calibrated, which is why calibration, not
+accuracy, drove model selection here.
+
+\subsection{Explainability and Grounded Advice}
+Attribution methods for black-box models include occlusion \cite{zeiler2014},
+LIME \cite{ribeiro2016lime}, SHAP \cite{lundberg2017shap}, and their
+derivatives; the faithfulness metrics we adopt (comprehensiveness and
+sufficiency) were formalized for rationale evaluation in
+\cite{deyoung2020eraser}. Rather than treating an attribution as
+self-evidently meaningful, we score it quantitatively and then close the loop
+against physics: the bands the model attends to should coincide with the
+impact-excited resonance the geometry predicts. For the advisory layer,
+retrieval-augmented generation \cite{lewis2020rag} with MiniLM sentence
+embeddings \cite{wang2020minilm} constrains generated maintenance advice to
+retrieved, citable source documents---a hard requirement after an earlier
+prototype of this system produced unsupported advice.
+
+\subsection{Digital Twins}
+Digital twins for machine health span high-fidelity physical models to
+signal-level emulators \cite{tao2019dt}. Ours is deliberately the latter:
+following the semi-analytical bearing-signal simulations of
+\cite{sawalhi2008sim,mcfadden1984}, it synthesizes the impact train,
+resonance ring-down, and modulation structure of each fault condition and
+writes files byte-compatible with the rig's data-acquisition export, so the
+production pipeline is exercised end to end, unmodified. We use the twin to
+close the loop (injected condition $\rightarrow$ independent pipeline
+recovery) and for demonstration; it is walled off from training by
+construction.
+
+% =============================================================================
+\section{System Overview}
+\label{sec:overview}
+
+\begin{figure*}[!t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize,
+  box/.style={draw, rounded corners=1pt, minimum height=7.5mm, minimum width=17mm,
+              align=center, inner sep=2pt},
+  exp/.style={box, fill=gray!8},
+  arr/.style={-{Stealth[length=2mm]}, semithick},
+  node distance=4mm and 7mm]
+\node[box] (src) {rig / twin\\OROS .txt};
+\node[box, right=of src] (ing) {ingestion\\rows $>$ header;\\resample 51.2 kHz};
+\node[exp, right=of ing, yshift=13mm] (phy) {\textbf{physics expert}\\geometry $\rightarrow$ envelope\\comb + gates};
+\node[exp, right=of ing] (mdl) {\textbf{model expert}\\transformer,\\CWRU$\rightarrow$ZHT1};
+\node[exp, right=of ing, yshift=-13mm] (dsp) {\textbf{DSP expert}\\SK + kurtogram +\\cepstrum + crest};
+\node[box, right=of mdl, xshift=3mm] (gate) {reliability\\gate\\(Eq.~\ref{eq:gate})};
+\node[box, right=of gate] (fuse) {fused verdict\\+ confidence\\+ \emph{dissent}};
+\node[box, right=of fuse, yshift=10mm] (xai) {XAI: occlusion,\\SHAP, counterfactual,\\physics agreement};
+\node[box, right=of fuse, yshift=-10mm] (rag) {advisor: retrieve\\$\rightarrow$ cited advice};
+\node[box, right=of fuse, xshift=24mm] (ui) {web UI, WebSocket,\\storage (report + dissent)};
+\draw[arr] (src) -- (ing);
+\draw[arr] (ing) -- (phy);
+\draw[arr] (ing) -- (mdl);
+\draw[arr] (ing) -- (dsp);
+\draw[arr] (phy) -- (gate);
+\draw[arr] (mdl) -- (gate);
+\draw[arr] (dsp) -- (gate);
+\draw[arr] (gate) -- (fuse);
+\draw[arr] (fuse) -- (xai);
+\draw[arr] (fuse) -- (rag);
+\draw[arr] (xai) -- (ui);
+\draw[arr] (rag) -- (ui);
+\draw[arr] (fuse) -- (ui);
+\end{tikzpicture}%
+}
+\caption{\prism{} data flow. A recording (from the rig or the digital twin,
+indistinguishable downstream) is ingested once and scored by three independent
+experts; a condition-aware reliability gate fuses their per-class score vectors
+into one verdict, carrying any expert disagreement (\emph{dissent}) to the
+operator. Explanation and advisory layers consume the same diagnosis, and the
+full report is persisted for drill-down.}
+\label{fig:arch}
+\end{figure*}
+
+Fig.~\ref{fig:arch} shows the deployed data flow. A recording enters as a
+data-acquisition text export dropped into a watched folder---by the
+laboratory rig's acquisition bridge or by the digital twin; nothing
+downstream can tell which. Ingestion parses the file (trusting actual data
+rows over the header, Section~\ref{sec:bench-rules}), routes channels by a
+configured map, and resamples the accelerometer to the system-wide model rate.
+The same in-memory signal then feeds three experts: the physics expert
+(Section~\ref{sec:physics}), the learned expert (Section~\ref{sec:model}),
+and the DSP expert (Section~\ref{sec:dsp}). Each returns a normalized score
+vector over the shared class space together with its own reliability signals.
+The gate (Section~\ref{sec:fusion}) converts those signals into three weights
+and produces the fused verdict, its confidence, the per-expert calls, the
+weights themselves, and a dissent flag whenever any expert's top class
+differs from the fused one. The explanation layer and the retrieval-grounded
+advisor consume the same diagnosis, and the complete report---charts, expert
+scores, weights, dissent, advice, and citations---is broadcast to connected
+clients and persisted for history drill-down.
+
+Two properties of this flow matter more than any single component. The
+experts are \emph{independent by construction}: the physics expert is derived
+from geometry and classical demodulation with no fitted parameters; the model
+never sees physics labels at inference; and the DSP expert's confirmation
+logic shares no code with the physics expert's, even where the mathematics is
+related. And the pipeline is \emph{source-agnostic}: because the twin writes
+byte-faithful acquisition files into the same folder contract as the rig,
+every end-to-end test of the twin is also an end-to-end test of the
+production path.
+
+% =============================================================================
+\section{Test Bench, Data, and Governance Rules}
+\label{sec:bench}
+
+\subsection{The ZHT1 Rotor Test Bench}
+The target machine is the ZHT1 rotor test bench: a motor-driven shaft
+carrying a rotor disc in two pillow-block bearings, instrumented as in
+Table~\ref{tab:channels} and acquired by an OROS analyzer at 51.2\,kHz. The
+bearings are SKF~6203 deep-groove ball bearings whose geometry was confirmed
+by physical measurement (Table~\ref{tab:geometry}). The measurement campaign
+sweeps shaft speed from 300 to 3000\,r/min under three load states (no, one,
+and two load masses), for a healthy bearing and one bearing with a seeded
+outer-race defect. The live export in the present laboratory configuration
+carries the accelerometer only, so orbit analysis (which needs the two
+displacement probes) and ISO~20816 severity (which needs the velocity
+channel) are disabled by configuration routing rather than by code changes;
+restoring the full channel set re-enables both without modification.
+
+\begin{table}[!t]
+\caption{ZHT1 instrumentation and channel routing.}
+\label{tab:channels}
+\centering
+\footnotesize
+\begin{tabular}{@{}llll@{}}
+\toprule
+Channel & Sensor & Unit & Role \\
+\midrule
+acc  & accelerometer        & m/s$^2$ & model + envelope physics \\
+vel  & velocity transducer  & m/s     & ISO 20816 severity$^{\dag}$ \\
+dis1 & eddy-current probe   & m       & shaft orbit$^{\dag}$ \\
+dis2 & eddy-current probe   & m       & shaft orbit$^{\dag}$ \\
+sync & external sync        & V       & ignored (explicitly routed out) \\
+\bottomrule
+\multicolumn{4}{@{}l@{}}{\scriptsize $^{\dag}$Present on the analyzer; absent
+from the current live export, so disabled by routing.}
+\end{tabular}
+\end{table}
+
+\begin{table}[!t]
+\caption{Bearing geometries and fault orders (multiples of shaft speed) for
+the two machines the system runs on. The ZHT1's near-integer orders motivate
+the shaft-comb precedence rule of Section~\ref{sec:physics}.}
+\label{tab:geometry}
+\centering
+\footnotesize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & ZHT1 (SKF 6203) & CWRU DE (SKF 6205) \\
+\midrule
+Rolling elements $N_b$ & 8 & 9 \\
+Ball diameter $B_d$ (mm) & 6.747 & 7.94 \\
+Pitch diameter $P_d$ (mm) & 28.5 & 39.04 \\
+Contact angle $\theta$ & $0^\circ$ & $0^\circ$ \\
+\midrule
+BPFO order & 3.053$\times$ & 3.585$\times$ \\
+BPFI order & 4.947$\times$ & 5.415$\times$ \\
+BSF order & 1.994$\times$ & 2.357$\times$ \\
+FTF order & 0.382$\times$ & 0.398$\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Governance Rules}
+\label{sec:bench-rules}
+Two data-handling rules, both learned the hard way from a first-generation
+prototype, govern ingestion. First, \emph{loaders trust the data, not the
+header}: the OROS text header pre-writes an expected sample count that is
+routinely wrong (one recording claimed 11{,}643{,}136 points and contained
+974{,}848 rows), so duration and sample count are always taken from actual
+rows, with only the sampling frequency---a genuine acquisition setting---read
+from the header. Second, \emph{one configuration file is the single source of
+truth}: every rate, geometry value, class list, threshold, and channel route
+lives in one versioned YAML file, and no module hardcodes any of them. All
+fault-frequency mathematics lives in a single module that everything else
+imports; nothing in the system---including the digital twin---re-derives a
+bearing frequency. These rules sound bureaucratic; in practice they are what
+allowed the same physics code to validate on two machines
+(Table~\ref{tab:geometry}) and the twin to be trusted as ground truth.
+
+\subsection{Pretraining Corpus and Windowing}
+Stage-1 training uses the CWRU bearing dataset \cite{cwru}, 48-kHz drive-end
+accelerometer recordings over four motor loads (0--3\,hp), with the standard
+four-class taxonomy: normal, inner race, outer race, and ball fault. All
+signals are resampled to the system-wide model rate of 51.2\,kHz by exact
+polyphase resampling ($48\,\text{kHz}\times 16/15$); windows are 16{,}384
+samples ($\approx$10.7 shaft revolutions at 2000\,r/min) with 50\% overlap
+and per-window normalization, and a guard refuses windows spanning fewer than
+five revolutions. Window size is sized by \emph{time} (revolutions), not by
+a fixed sample count chosen for a network's convenience: a diagnostic window
+must contain several passes of every fault period, including the slow cage
+frequency.
+
+\subsection{Labelling the Target Machine}
+ZHT1 recordings are labelled by a documented, physics-assisted manual
+procedure: the analyst compares envelope-spectrum peaks against the
+geometry-derived fault frequencies and signs off each label; the automated
+diagnosis assists but does not decide. The lab campaign contains healthy and
+outer-race classes; the full four-class taxonomy is retained from CWRU
+pretraining. Cage (FTF) findings are surfaced by the physics engine but are
+deliberately not a fused class: with no cage-fault specimens on either
+machine, claiming a classifier for it would be dishonest.
+
+% =============================================================================
+\section{The Physics Expert}
+\label{sec:physics}
+
+\subsection{Fault Frequencies and Envelope Matching}
+For shaft frequency $f_r$ and the geometry of Table~\ref{tab:geometry}, the
+theoretical fault frequencies are the classical kinematic set
+\begin{align}
+\mathrm{BPFO} &= \tfrac{N_b}{2} f_r \left(1-\tfrac{B_d}{P_d}\cos\theta\right),
+\label{eq:bpfo}\\
+\mathrm{BPFI} &= \tfrac{N_b}{2} f_r \left(1+\tfrac{B_d}{P_d}\cos\theta\right),\\
+\mathrm{BSF}  &= \tfrac{P_d}{2B_d} f_r \left(1-\left(\tfrac{B_d}{P_d}\cos\theta\right)^{2}\right),\\
+\mathrm{FTF}  &= \tfrac{f_r}{2} \left(1-\tfrac{B_d}{P_d}\cos\theta\right).
+\end{align}
+Shaft speed is either operator-entered or estimated from the 1$\times$
+spectral line, searched within $\pm20\%$ of the nominal speed when one is
+given, or in a 4--55-Hz band covering the whole campaign otherwise. The
+1$\times$ estimate's quality (prominence and agreement with the nominal
+speed) is retained as the expert's \emph{shaft confidence}, which later
+becomes its reliability signal in the fusion gate.
+
+The expert band-passes the signal in a demodulation band, forms the analytic
+signal by the Hilbert transform, and takes the envelope spectrum
+\begin{equation}
+E(f) \;=\; \bigl|\,\mathcal{F}\{\,|x_a(t)|\,\}\,\bigr|,
+\qquad x_a(t) = x(t) + j\,\mathcal{H}\{x(t)\},
+\end{equation}
+then matches envelope peaks (minimum prominence three standard deviations
+above the local floor) against up to five harmonics of each fault frequency
+with $\pm2\%$ tolerance, including $\pm f_r$ sidebands for BPFI and
+$\pm\mathrm{FTF}$ sidebands for ball frequencies---the modulation structure
+that distinguishes a rotating-defect family from a fixed one
+\cite{randall2011tutorial}. Fig.~\ref{fig:envcompare} shows the healthy and
+faulted envelope spectra the system produces for the same operating point.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_envelope_compare}
+\caption{Envelope spectra produced by the production pipeline for a healthy
+and an outer-race-faulted signal at the same speed (2002\,r/min; signals from
+the digital twin of Section~\ref{sec:twin}). The fault raises a harmonic comb
+at BPFO ($101.9$\,Hz) and its multiples (dashed); the healthy envelope is
+flat. This comb-versus-flat contrast, gated by prominence and modulation
+depth, is the physics expert's entire case.}
+\label{fig:envcompare}
+\end{figure}
+
+\subsection{Demodulation-Band Selection}
+The demodulation band is chosen by a fast kurtogram
+\cite{antoni2007kurtogram} (seven decomposition levels; band-edge trimming of
+2\% per side suppresses the record-boundary transient that otherwise fakes
+impulsiveness in narrow bands) rather than fixed a priori. On the ZHT1
+campaign this mattered materially: the rig's impact-excited resonance sits at
+10.7--21\,kHz at speed, above the 1--10-kHz band a fixed choice would have
+used. Enabling kurtogram selection recovered four of six probed high-speed
+outer-race misses and eliminated a 600-r/min inner-race false positive,
+without introducing new false alarms on healthy data.
+
+\subsection{Confirmation Gates}
+Two gates make the expert deliberately conservative. The first addresses a
+geometry-specific hazard visible in Table~\ref{tab:geometry}: the SKF~6203's
+fault orders are all near-integer (BSF $1.994\times$, BPFO $3.053\times$,
+BDF $3.988\times$, BPFI $4.947\times$), so the integer shaft-harmonic comb
+that misalignment or looseness produces falls \emph{inside} the matching
+tolerance and can fake a bearing fault on a healthy machine. Under the
+\emph{shaft-comb precedence} rule, a peak closer to an exact integer multiple
+of the measured shaft speed than to the bearing line is claimed by the shaft
+and does not match the bearing order. In validation this rejected a
+healthy-machine peak at $3.005\times$ while keeping a genuine outer-race line
+at $3.083\times$---a 2.6\% separation that a plain $\pm2\%$ tolerance alone
+cannot arbitrate once measurement jitter is considered.
+
+The second gate requires \emph{modulation depth}: a fault family confirms
+only if its strongest matched envelope peak exceeds 15\% of the mean envelope
+level in the demodulation band. The threshold separates cleanly on our
+data---genuine impacts measured 20--54\% depth, while noise ripple inside
+quiet kurtogram bands produced comb-like matches at 8.5--9.1\%. Without this
+gate, the kurtogram's habit of selecting a nearly empty band on a healthy
+machine occasionally manufactured a fault out of ripple.
+
+\subsection{Scores and Severity}
+The expert converts confirmed and unconfirmed family evidence into a score
+vector over the class space (confirmed families weighted by modulation depth;
+matched-but-unconfirmed families down-weighted by a factor of four, so they
+inform the fusion without deciding it), and separately reports ISO~20816
+band-limited (10--1000\,Hz) velocity severity---zones A--D at 2.8, 7.1, and
+18.0\,mm/s RMS \cite{iso20816}---whenever a velocity channel is present. The
+severity path is deliberately kept apart from fault classification: a machine
+can be smooth but faulted (early damage) or rough but healthy (poor mounting),
+and conflating the two was a failure mode of the first-generation system.
+
+% =============================================================================
+\section{The Learned Expert}
+\label{sec:model}
+
+\subsection{Architecture and Multi-Task Heads}
+The learned expert is a transformer encoder over raw waveform windows: a
+strided-convolution tokenizer maps the 16{,}384-sample window to a token
+sequence, and a self-attention encoder \cite{vaswani2017} (415{,}494
+parameters) feeds three output heads trained jointly with loss
+\begin{equation}
+\mathcal{L} \;=\; \mathcal{L}_{\text{class}}
+\;+\; 0.3\,\mathcal{L}_{\text{anomaly}}
+\;+\; 0.1\,\mathcal{L}_{\text{health}},
+\label{eq:loss}
+\end{equation}
+where the class head is the primary output, the anomaly head is a
+normal-versus-fault detector, and the health head regresses a coarse health
+index. The rationale for self-attention on this signal class is concrete
+rather than fashionable: bearing signatures are amplitude-modulation sideband
+combs spread across the spectrum---a high-frequency resonance burst related
+to a low-frequency modulation envelope---and attention can relate those
+distant components within one layer, where convolutions approximate the
+relation through depth and dilation, and trees see it only if a human
+pre-computed the right envelope-band feature.
+
+Nothing about the architecture was assumed: the transformer, a 1-D CNN, and a
+TCN \cite{bai2018tcn} were implemented behind one contract and benchmarked,
+together with nine classical baselines, before the choice was frozen in
+configuration (Section~\ref{sec:results-model} and
+Table~\ref{tab:hyper}).
+
+\begin{table}[!t]
+\caption{Model and training configuration (frozen after benchmarking).}
+\label{tab:hyper}
+\centering
+\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Window / stride & 16{,}384 / 8{,}192 samples (50\% overlap) \\
+Normalization & per window (zero mean, unit variance) \\
+Model rate & 51.2 kHz (CWRU 48 kHz $\times$ 16/15 polyphase) \\
+Architecture & transformer (strided-conv tokenizer + attention) \\
+Parameters & 415{,}494 \\
+Heads (loss weights) & class (1.0), anomaly (0.3), health (0.1) \\
+Stage 1 (CWRU) & 25--30 epochs, Adam, lr $10^{-3}$, wd $10^{-4}$ \\
+Stage 2 (ZHT1) & fine-tune all layers, lr $10^{-4}$ \\
+Validation (CWRU) & leave-one-load-out \\
+Validation (ZHT1) & leave-one-speed-out \\
+Seed & fixed (42) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Two-Stage Transfer}
+Training is two-stage \cite{pan2010transfer}. Stage~1 pretrains on CWRU;
+Stage~2 fine-tunes all layers on the physics-labelled ZHT1 campaign at a
+tenfold-reduced learning rate. The served checkpoint is the ZHT1-transferred
+model, with the CWRU-pretrained model as an explicitly labelled
+``indicative'' fallback when no transfer exists. At inference the expert
+emits the mean softmax over a recording's windows as its score vector, and
+exposes two reliability signals consumed by the gate: the normalized
+prediction entropy
+\begin{equation}
+\tilde{H}(p) = -\tfrac{1}{\log |\mathcal{C}|}\textstyle\sum_{c} p_c \log p_c
+\in [0,1],
+\label{eq:entropy}
+\end{equation}
+and the anomaly-head score.
+
+\subsection{Validation Protocol}
+The validation protocol is uniform and strict: \emph{leave one operating
+condition out}. On CWRU the held-out group is a motor load; on ZHT1 it is a
+shaft speed. Windows are assigned to folds by recording, so overlapping
+windows never straddle a split, and predictions are pooled across all
+held-out folds before scoring so that every window is scored exactly once by
+a model that never saw its operating condition. We regard this as the minimum
+honest protocol for vibration data \cite{smithrandall2015}; random splits on
+overlapping windows measure memorization.
+
+% =============================================================================
+\section{The DSP Expert}
+\label{sec:dsp}
+The third expert is a deterministic signal-processing chain, intentionally
+independent of the physics expert's confirmation logic even where the two
+share mathematical ancestry. It combines four kinds of evidence.
+
+\subsubsection{Spectral-Kurtosis Impulsiveness}
+The spectral kurtosis of the STFT $X(t,f)$,
+\begin{equation}
+K(f) \;=\; \frac{\bigl\langle |X(t,f)|^4 \bigr\rangle_t}
+                {\bigl\langle |X(t,f)|^2 \bigr\rangle_t^{2}} \;-\; 2,
+\label{eq:sk}
+\end{equation}
+is near zero for stationary Gaussian content and rises where a band carries
+repetitive transients \cite{antoni2006sk}. Computed with 256-sample segments
+at 50\% overlap, $K(f)>1$ marks a band as impulsive.
+Fig.~\ref{fig:sk} shows the measured contrast between a healthy and a faulted
+signal: the fault lifts a resonance band well above the threshold while the
+healthy curve stays flat. The expert uses SK twice---as a gate (envelope comb
+energy only counts as fault evidence when the band is genuinely impulsive)
+and as its own reliability signal for the fusion gate.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_sk}
+\caption{Spectral kurtosis $K(f)$ (Eq.~\ref{eq:sk}) computed by the
+production code for a healthy and an outer-race-faulted signal at the same
+speed. The fault raises the impact-excited resonance region far above the
+impulsiveness threshold ($K{=}1$, dotted); the healthy signal never crosses
+it. The DSP expert gates all envelope-comb evidence on this contrast.}
+\label{fig:sk}
+\end{figure}
+
+\subsubsection{Envelope Comb Energy}
+In the kurtogram-optimal band, envelope fault-line comb energy is summed over
+five harmonics per family---the same physical signature the physics expert
+matches, but scored continuously rather than gated by harmonic-series
+confirmation, so the two experts respond differently to weak combs.
+
+\subsubsection{Cepstral Rahmonics}
+The real cepstrum $c(q) = \mathcal{F}^{-1}\{\log |X(f)|\}$ detects periodic
+spectral structure as peaks at the fault period and its multiples
+(rahmonics). The search window is 2--250\,ms of quefrency, and the peak
+threshold is strict---six times the median cepstrum magnitude---because the
+quefrency axis offers on the order of $10^4$ near-Gaussian noise bins in
+which lax thresholds manufacture coincidental rahmonic series.
+
+\subsubsection{Time-Domain Impulsiveness}
+Crest factor and excess kurtosis of the raw signal contribute
+\emph{normality} evidence when low (a clean sinusoid's crest factor is
+$\sqrt{2}$; healthy rotating machinery is nearly Gaussian), pulling the
+expert's score toward ``normal'' on smooth signals rather than merely
+withholding fault evidence.
+
+These combine into a score vector over the class space with configuration-defined
+gains, plus the spectral-kurtosis peak as the expert's reliability signal.
+
+An ensemble empirical-mode-decomposition (EEMD) view
+\cite{huang1998,wu2009eemd} is also computed and displayed to the analyst as
+an instrument panel: the signal is sifted into intrinsic mode functions
+(IMFs), and the highest-kurtosis IMF flags the fault-carrier band with no
+band selection at all (Fig.~\ref{fig:eemd}). EEMD averages the decomposition
+over 24 noise-perturbed realizations to suppress mode mixing. We note
+explicitly that EEMD is an exploratory visualization in this system---it does
+not feed the model or the DSP expert's score---but it earns its place on the
+analyst's screen as a second, assumption-free confirmation of where the
+impacts live.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_eemd}
+\caption{EEMD decomposition (production code, 24 ensembles) of a faulted
+signal segment. The impact train collapses into the first, highest-kurtosis
+IMF (highlighted)---an adaptive, band-selection-free confirmation of the
+fault carrier that the analyst can compare against the kurtogram's choice.}
+\label{fig:eemd}
+\end{figure}
+
+% =============================================================================
+\section{Reliability-Gated Fusion}
+\label{sec:fusion}
+Let $s_p,s_m,s_d\in\mathbb{R}^{|\mathcal{C}|}$ be the three experts'
+normalized score vectors over
+$\mathcal{C}=\{\text{normal},\text{inner race},\text{outer race},
+\text{ball fault}\}$. The fused score is the convex combination
+\begin{equation}
+s \;=\; w_p\, s_p + w_m\, s_m + w_d\, s_d,
+\qquad \textstyle\sum_i w_i = 1,
+\label{eq:fuse}
+\end{equation}
+and the design question is where the weights come from.
+
+\subsection{Reliability Features}
+The gate never sees the raw signal. Its input is the six-dimensional
+reliability vector of Table~\ref{tab:relfeats}, each component scaled to
+$[0,1]$. The premise is that each expert's trustworthiness is predictable
+from the operating condition: physics needs a well-resolved shaft line (all
+of Eqs.~\ref{eq:bpfo}ff.\ scale with $f_r$, so an uncertain speed poisons
+every theoretical line); the model should be trusted when it is confident
+\emph{and} in distribution; the DSP expert is informative exactly when the
+signal is impulsive.
+
+\begin{table}[!t]
+\caption{Reliability features consumed by the gate (all scaled to $[0,1]$).}
+\label{tab:relfeats}
+\centering
+\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+Feature & Source & Meaning \\
+\midrule
+speed\_norm & shaft estimate & speed / campaign max \\
+shaft\_conf & physics & how cleanly the 1$\times$ line resolved \\
+model\_anomaly & model head & normal-vs-fault detector output \\
+model\_entropy & Eq.~\ref{eq:entropy} & prediction uncertainty \\
+sk\_peak\_norm & Eq.~\ref{eq:sk} & impulsiveness, saturated $x/(1{+}x)$ \\
+iso\_zone\_norm & ISO 20816 & zone A--D $\rightarrow$ 0, 1/3, 2/3, 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Analytic Gate}
+The shipping gate is deterministic and explainable. Each expert $i$ has a
+base trust $b_i$ (physics 0.40, model 0.35, DSP 0.25) scaled by its own
+reliability $r_i\in[0,1]$:
+\begin{equation}
+w_i \;\propto\; b_i\left(1+\gamma\,(2r_i-1)\right),\qquad \gamma=0.5,
+\label{eq:gate}
+\end{equation}
+clamped at zero, with unavailable experts (e.g., no trained checkpoint)
+dropped and the rest renormalized. Fig.~\ref{fig:gate} plots the response:
+each expert's weight moves smoothly by up to $\pm50\%$ of its base as its own
+reliability varies, and the ordering of base trusts can invert when one
+expert is much better placed than another. Physics carries the highest base
+trust, reflecting its measured zero false-alarm rate
+(Section~\ref{sec:results-physics}), but is \emph{not} a veto: this is a
+deliberate governance decision, replacing an earlier rule in which physics
+overrode the other experts by fiat.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_gate}
+\caption{Response of the analytic gate (Eq.~\ref{eq:gate}): each expert's
+fused weight as its own reliability sweeps 0\,$\rightarrow$\,1 with the other
+two experts held at $r{=}0.5$ (dotted lines mark base trusts). The gate moves
+weight smoothly---up to $\pm 50\%$ of base---and a well-placed model or DSP
+expert can overtake physics, which holds the highest base trust but no veto.}
+\label{fig:gate}
+\end{figure}
+
+One nuance in the gate's inputs is worth recording. The model's reliability
+is its (one minus) normalized prediction entropy only. The anomaly head is a
+normal-versus-fault detector, not an out-of-distribution signal---it fires,
+correctly, on real faults---so using it to \emph{reduce} the model's weight
+would systematically suppress the model on exactly the recordings that
+matter. It is therefore excluded from the analytic gate and passed to the
+learned gate as a raw feature to interpret.
+
+\subsection{Learned Gate}
+A small learned gate---a two-layer network with eight hidden units and
+dropout 0.1, mapping the reliability vector to a softmax over the three
+experts---shares the analytic gate's interface and falls back to it when no
+checkpoint exists. It is trained as a stacked meta-learner under the same
+leave-one-condition-out protocol as everything else, so the gate never learns
+which expert to trust from conditions it will be tested on. It remains
+disabled in production until it can be trained on ZHT1 fault data rather than
+CWRU, since the served model is ZHT1-transferred and a gate trained against a
+different expert would be miscalibrated by construction. The analytic gate is
+not a placeholder in the meantime; its explainability (an operator can read
+Eq.~\ref{eq:gate} off the report) is an argument for keeping it available
+permanently.
+
+\subsection{Dissent}
+Every fused verdict carries a \emph{dissent} field: when any expert's top
+class differs from the fused verdict, the disagreement, the dissenting
+expert's call, and the weights that produced the outcome are reported in the
+user interface and stored with the diagnosis. Disagreement is treated as
+information for the operator---frequently the most important information, as
+Section~\ref{sec:results-xai} illustrates---never as noise to be averaged
+away. In practice the dissent flag partitions recordings usefully: weak
+faults (model calls it, physics abstains), contamination (physics right,
+model fooled by an out-of-distribution artifact), and the healthy majority
+(all three agree, high fused confidence).
+
+% =============================================================================
+\section{The Explanation Layer}
+\label{sec:xai}
+The explanation layer answers ``which frequencies drove the model's call,''
+and then checks whether that answer should be believed.
+
+\subsection{Attribution Methods}
+Frequency-band occlusion \cite{zeiler2014} partitions the spectrum to
+12\,kHz into 64 bands and measures the prediction change when each band is
+ablated in the frequency domain and the window re-synthesized; kernel SHAP
+\cite{lundberg2017shap} over the same bands provides a second estimator with
+game-theoretic weighting; and a counterfactual search (300 optimization steps
+with an $\ell_1$ sparsity penalty) finds the minimal spectral change that
+flips the prediction to healthy---an answer to the operator's natural
+question, ``what would this signal look like if it were fine?''
+
+\subsection{Faithfulness Metrics}
+Attributions are evaluated, not just displayed. With $p$ the predicted-class
+probability, $B_k$ the top-$k$ attributed bands, and $x_{\setminus B_k}$ /
+$x_{B_k}$ the signal with those bands removed / retained
+\cite{deyoung2020eraser}:
+\begin{align}
+\text{comprehensiveness} &= p(x) - p(x_{\setminus B_k}),\\
+\text{sufficiency} &= p(x) - p(x_{B_k}),
+\end{align}
+so a faithful explanation has high comprehensiveness (removing the named
+bands destroys the prediction) and low sufficiency (keeping only them
+preserves it). We additionally report the area under the deletion curve when
+bands are removed in attributed order versus random order (a faithful ranking
+degrades the model much faster than chance), Spearman rank stability of the
+attribution under input noise, and sparsity (the attribution mass captured by
+the top-$k$ bands).
+
+\subsection{Closing the Loop Against Physics}
+The distinctive step is the comparison with an independent expert: the
+envelope-spectrum analysis from geometry alone is compared with the model's
+label and attended bands, and the system reports explicit agreement or
+surfaced disagreement per recording. When both an accurate model and honest
+physics are available, their disagreement pattern is itself a diagnostic of
+each expert's blind spots---Section~\ref{sec:results-xai} quantifies this.
+
+% =============================================================================
+\section{The Advisory Layer}
+\label{sec:rag}
+Diagnosis numbers feed an advisor that retrieves from an indexed local
+knowledge base---28 documents in 242 chunks ($\sim$20{,}600 tokens): fault
+signatures, ISO severity guidance, maintenance actions, and machine-specific
+notes---using MiniLM \cite{wang2020minilm} 384-dimensional embeddings in a
+local vector store, and generates cited, machine-specific guidance
+\cite{lewis2020rag}. The generator is pluggable (an offline template by
+default, or a hosted LLM), but the retrieval contract is fixed regardless of
+backend: the advisor may cite only retrieved documents, and every citation is
+checked against the retrieved set. This is a hard constraint carried from the
+first-generation system's postmortem, in which unconstrained generation
+produced plausible but unsupported maintenance advice. The same machinery
+powers a free-form operator chat that receives the live reading (verdict,
+matched frequencies, ISO zone, model call) as context, so answers are
+specific to the machine's current state rather than generic.
+
+Because retrieval-grounded advice has no single ``accuracy,'' the layer is
+evaluated on information-retrieval metrics against a gold set plus grounding
+discipline (Section~\ref{sec:results-rag}).
+
+% =============================================================================
+\section{The Digital Twin and Synthetic-Data Governance}
+\label{sec:twin}
+
+\subsection{Signal Model}
+The digital twin is a Python signal synthesizer wrapped in an emission
+engine. For a chosen condition, severity, load, and speed it builds the
+accelerometer signal from first principles
+\cite{mcfadden1984,sawalhi2008sim}:
+\begin{equation}
+x(t) = A_1\sin(2\pi f_r t)
+ + \sum_{k} a_k\, h\!\left(t - \tfrac{k}{f_0}\right) + n(t),
+\label{eq:twin}
+\end{equation}
+where $f_0$ is the theoretical fault frequency of the injected condition
+(imported from the same single-source fault-frequency module as everything
+else---the twin never re-derives it), $h(t) = e^{-t/\tau}\sin(2\pi f_{res}t)$
+is the resonance kernel ($f_{res}{=}5$\,kHz, $\tau{=}0.8$\,ms), and the
+impact amplitudes $a_k = 1 + 0.8\cos(2\pi f_{mod} t_k)$ carry the modulation
+that distinguishes families: $f_{mod}{=}0$ for the outer race (defect fixed
+in the load zone), $f_{mod}{=}f_r$ for the inner race, and
+$f_{mod}{=}\mathrm{FTF}$ for the ball fault. Severity scales the impact
+amplitude and the velocity channel's RMS so the ISO zone tracks it; load
+applies a multiplier to overall vibration (Table~\ref{tab:twin}).
+Fig.~\ref{fig:twinsignal} shows the result for an outer-race injection: the
+raw waveform's impacts arrive at $1/f_{\mathrm{BPFO}}$ spacing, and the
+production envelope spectrum recovers the BPFO comb exactly on the
+theoretical lines.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_twin_signal}
+\caption{Digital-twin outer-race injection at 2002\,r/min, processed by the
+production pipeline. (a)~Raw accelerometer waveform: impacts arrive at the
+theoretical BPFO period (dotted). (b)~Hilbert-envelope spectrum: the harmonic
+comb lands on the geometry-derived BPFO lines (dashed, $101.9$\,Hz spacing),
+with no energy at the shaft line. Ground truth is independent of detection:
+the twin injects physics, and the unmodified diagnosis must recover it.}
+\label{fig:twinsignal}
+\end{figure}
+
+\begin{table}[!t]
+\caption{Twin severity and load parameterization (accelerometer impact
+amplitude; velocity RMS targeting the ISO zone; load multiplier on both).}
+\label{tab:twin}
+\centering
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & healthy & warning & critical \\
+\midrule
+Fault impact amplitude (rel.) & 0.12 & 0.40 & 0.85 \\
+Velocity RMS (mm/s) & 1.8 & 5.5 & 12.5 \\
+Resulting ISO zone & A/B & C & D \\
+\midrule
+Load multiplier & none: 1.0 & light: 1.4 & heavy: 1.9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Byte-Faithful Emission}
+The result is written as a byte-faithful OROS text file---latin-1 encoded,
+tab-delimited, and with the header's sample count \emph{deliberately
+overstated} so that any future code path that trusts headers over rows is
+caught immediately (Section~\ref{sec:bench-rules})---into the same watched
+folder contract the rig uses, on a configurable cadence, controlled from the
+web interface (condition, severity, load, speed, and interval). The
+production pipeline consumes each emission with no special path: watcher,
+physics, model, DSP, fusion, advisor, storage, and live dashboard all run
+exactly as they would for a rig recording.
+
+\subsection{Closure Tests and the Training Guard}
+Ground truth is independent of detection: the unit tests inject each
+condition and require the unmodified physics pipeline to recover it by name
+(and to keep calling the healthy control healthy, and to keep verdicts
+invariant to the load multiplier). Because synthetic data this convincing is
+a contamination hazard, the training data module carries a hard guard: any
+manifest row whose file resolves under the twin's folder raises an error and
+aborts training, a rule enforced by its own test. The twin exists for
+validation and demonstration; it must never make the model look better.
+
+% =============================================================================
+\section{Implementation}
+\label{sec:impl}
+
+\subsection{Service and Live Path}
+The deployed system is a FastAPI service hosting a folder watcher (the sole
+processor of incoming recordings---a single-writer rule that removed a
+double-processing race in the first-generation system, in which an upload
+endpoint and the watcher both diagnosed the same file), a WebSocket feed that
+broadcasts each full report to connected dashboards, and a runtime hard
+switch between input sources (rig versus twin) that re-points the watcher
+without touching anything downstream. Report panels degrade independently: a
+failure in any advanced chart (spectrogram, spectral kurtosis, cepstrum,
+EEMD, fusion) nulls that panel rather than failing the diagnosis.
+
+\subsection{Persistence and Configuration}
+Storage sits behind a thin interface with two backends---zero-configuration
+local SQLite and hosted PostgreSQL---switched by configuration alone; every
+diagnosis persists its complete report (charts, expert scores, weights,
+dissent, advice) for history drill-down. The single configuration file of
+Section~\ref{sec:bench-rules} carries every tunable named in this paper;
+the values quoted throughout are read from it, not from code.
+
+\subsection{Front End}
+The front end is a zero-build static site: no framework, no bundler, no
+runtime JavaScript dependencies, and an in-house canvas charting library of
+378 lines. Table~\ref{tab:website} summarizes the measured result. The
+choice is a deliberate answer to an earlier React-based console whose bundle
+weight and dependency churn outgrew the project; the replacement loads the
+entire six-page product in under 200\,kB gzipped and survives with no build
+step to break.
+
+\begin{table}[!t]
+\caption{Front-end measurements (website benchmark).}
+\label{tab:website}
+\centering
+\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Runtime JS dependencies / third-party CDN JS & 0 / 0 \\
+Total payload (raw / gzip) & 609.8 / 193.9 kB \\
+Estimated full-site load at 10 Mb/s & 159 ms \\
+Pages / total lines & 6 / 5{,}962 \\
+Own canvas chart library & 378 lines \\
+Semantic landmarks / ARIA attributes & 69 / 69 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Testing and Reproducibility}
+The codebase is exercised by 244 unit and integration tests, including
+end-to-end verification gates per project phase and the twin closure tests of
+Section~\ref{sec:twin}; console output is ASCII-only by rule (a Windows
+code-page constraint that a surprising number of DSP unit strings violate).
+Deep models are implemented in PyTorch \cite{paszke2019} and classical
+baselines in scikit-learn \cite{pedregosa2011}. On the development GPU,
+transformer inference costs $\sim$0.43\,ms per window; the EEMD panel adds
+$\sim$0.18\,s per recording; mean advisory retrieval latency is 862\,ms
+(p95 1.92\,s). Every metric in Section~\ref{sec:results} regenerates from
+five benchmark scripts committed with the code, and the five system figures
+in this paper are produced by a committed script that calls the production
+code paths.
+
+% =============================================================================
+\section{Experimental Results}
+\label{sec:results}
+All results below are produced by committed benchmark scripts and read from
+their JSON outputs; the protocol throughout is cross-condition validation,
+never a random split.
+
+\subsection{Model Benchmark Under Leave-One-Load-Out Validation}
+\label{sec:results-model}
+Twelve models were compared on CWRU under leave-one-load-out validation
+(2{,}139 windows of 16{,}384 samples, four classes, four folds, predictions
+pooled across held-out folds before scoring). Deep models read the raw
+waveform; classical models read a 37-dimensional hand-crafted bearing feature
+set---time-domain statistics, spectral summaries, and envelope-band
+energies---extracted from the \emph{same} windows, so the comparison is
+between representation-learning and feature-engineering pipelines on
+identical data. Each baseline is present for a reason: the majority-class
+dummy is the floor; logistic regression measures the linearly separable share
+of the feature space; $k$-NN probes whether the feature space is already
+clustered; the SVM is the strongest non-ensemble classical margin method;
+bagged and boosted trees \cite{breiman2001,geurts2006,chen2016xgboost} are
+the de facto industrial standard on vibration features and the benchmark the
+deep models must beat; the feature-space MLP isolates ``deep versus shallow''
+from ``learned versus hand-crafted features''; and the CNN and TCN are the
+transformer's genuine architectural competition on raw waveforms.
+Table~\ref{tab:bench} reports the full field, and Fig.~\ref{fig:bars}
+summarizes the headline metrics graphically.
+
+\begin{table*}[!t]
+\caption{CWRU leave-one-load-out benchmark, all twelve models (predictions
+pooled over held-out folds; macro-F1 fold-to-fold standard deviation in the
+last column). Deep models use raw waveforms; classical models use 37
+hand-crafted features from the same windows. Best value per column in bold.}
+\label{tab:bench}
+\centering
+\footnotesize
+\begin{tabular}{@{}llccccccccc@{}}
+\toprule
+Model & Family & Acc. & Bal. acc. & Macro-F1 & MCC & ROC-AUC & Log-loss &
+Train (s) & Infer (ms/1k) & $\sigma_{\text{F1}}$ \\
+\midrule
+Transformer & deep, raw & 0.944 & 0.953 & 0.954 & 0.922 & 0.995 & \textbf{0.135} & 145 & 429 & 0.074 \\
+CNN-1D & deep, raw & 0.949 & 0.957 & \textbf{0.958} & 0.929 & 0.993 & 0.220 & 74 & 257 & 0.056 \\
+TCN & deep, raw & 0.849 & 0.851 & 0.841 & 0.791 & 0.979 & 0.429 & 269 & 614 & 0.138 \\
+Extra Trees & classical & \textbf{0.951} & \textbf{0.958} & 0.938 & \textbf{0.935} & \textbf{0.998} & 0.175 & 82 & 744 & 0.067 \\
+Random Forest & classical & 0.949 & 0.955 & 0.935 & 0.931 & 0.997 & 0.192 & 83 & 692 & 0.069 \\
+XGBoost & classical & 0.947 & 0.955 & 0.934 & 0.928 & 0.996 & 0.203 & 86 & 21 & 0.058 \\
+Gradient boosting & classical & 0.948 & 0.933 & 0.934 & 0.928 & 0.985 & 0.344 & 145 & 27 & 0.161 \\
+SVM (RBF) & classical & 0.885 & 0.854 & 0.855 & 0.843 & 0.990 & 0.314 & 79 & 119 & 0.108 \\
+MLP (features) & classical & 0.884 & 0.878 & 0.868 & 0.844 & 0.985 & 0.551 & 143 & 24 & 0.087 \\
+Logistic regression & classical & 0.858 & 0.850 & 0.850 & 0.804 & 0.975 & 0.434 & 78 & \textbf{5} & 0.084 \\
+$k$-NN & classical & 0.845 & 0.870 & 0.850 & 0.789 & 0.949 & 2.550 & 78 & 2442 & 0.084 \\
+Majority class & baseline & 0.292 & 0.242 & 0.148 & $-0.024$ & 0.494 & 25.5 & 78 & 3 & 0.008 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.86\textwidth]{model_metric_bars}
+\caption{Headline metrics across the benchmarked field (benchmark suite
+output). The top tier---the two raw-waveform deep models and the tree
+ensembles---is separated by less than one fold's standard deviation on
+accuracy and macro-F1; the differentiators are calibration
+(Fig.~\ref{fig:calib}) and the balanced metric.}
+\label{fig:bars}
+\end{figure*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{model_calibration_logloss}
+\caption{Calibration across the field. The transformer's log-loss (0.135) is
+the lowest of all twelve models---roughly 23\% below the best tree ensemble
+(0.175) and 40\% below CNN-1D (0.220)---which is the property the reliability
+gate consumes.}
+\label{fig:calib}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{model_fold_macro_f1}
+\caption{Per-fold macro-F1 for the leading models. Fold-to-fold spread
+($\sigma \approx 0.06$--$0.07$ for the leaders) exceeds the gaps between
+them: the honest conclusion is a statistical tie on accuracy-type metrics,
+broken by calibration.}
+\label{fig:folds}
+\end{figure}
+
+Read honestly, the table does not crown a runaway winner. On clean,
+in-distribution CWRU the task is near-saturated: the top five models sit
+within 0.93--0.96 macro-F1, and Fig.~\ref{fig:folds} shows the fold-to-fold
+spread exceeds the gaps between them. Two findings do survive the noise.
+First, the raw-waveform deep models (transformer and CNN-1D) lead the
+balanced metric over every classical model, i.e., they handle the minority
+fault classes better, which is what macro-F1 rewards and what a safety tool
+needs. Second---and this is the decisive, sole-leader result---the
+transformer is the best-calibrated model in the entire field
+(Fig.~\ref{fig:calib}), with log-loss 0.135 against 0.175 for the best tree
+ensemble and 0.220 for CNN-1D, alongside joint-top ROC-AUC (0.995) and a
+top-2 accuracy of 0.9995.
+
+\begin{table*}[!t]
+\caption{Per-class F1 (pooled over held-out folds). The deep raw-waveform
+models dominate the classes whose windows are plentiful and never mistake a
+fault for health ($\text{normal F1}=1.0$); the tree ensembles trade normal
+precision for outer-race/ball recall---complementary error structures that
+the fused system does not have to choose between.}
+\label{tab:perclass}
+\centering
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & normal & inner race & outer race & ball fault \\
+\midrule
+Transformer & \textbf{1.000} & 0.969 & 0.937 & 0.909 \\
+CNN-1D & \textbf{1.000} & \textbf{0.987} & 0.927 & 0.917 \\
+Extra Trees & 0.873 & 0.912 & \textbf{0.995} & \textbf{0.970} \\
+Random Forest & 0.868 & 0.912 & 0.991 & 0.969 \\
+XGBoost & 0.871 & 0.919 & 0.981 & 0.965 \\
+TCN & 0.798 & 0.902 & 0.837 & 0.827 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.86\textwidth]{model_confusion_matrices}
+\caption{Pooled confusion matrices for the leading models (benchmark suite
+output). Deep-model confusion concentrates between the two rolling-element
+classes (outer race vs.\ ball); no deep model ever labels a faulted window
+healthy.}
+\label{fig:confusions}
+\end{figure*}
+
+Table~\ref{tab:perclass} and Fig.~\ref{fig:confusions} resolve the tie into
+structure. The transformer's pooled confusion matrix
+(Table~\ref{tab:tconf}) shows its errors are concentrated where the physics
+says they should be---between the outer-race and ball classes, whose envelope
+signatures differ mainly in modulation rather than carrier---and that it
+never once labels a faulted window healthy, nor a healthy window faulted.
+The tree ensembles have the mirror-image profile: near-perfect outer-race
+and ball recall but 13\% of healthy windows misassigned. For a monitoring
+product, false alarms burn trust and missed faults burn machines; a fused
+system holding both error profiles can trade them deliberately instead of
+inheriting one.
+
+\begin{table}[!t]
+\caption{Transformer pooled confusion matrix (rows: truth; columns:
+prediction).}
+\label{tab:tconf}
+\centering
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & normal & inner & outer & ball \\
+\midrule
+normal & \textbf{216} & 0 & 0 & 0 \\
+inner race & 0 & \textbf{596} & 0 & 29 \\
+outer race & 0 & 0 & \textbf{605} & 44 \\
+ball fault & 0 & 9 & 38 & \textbf{602} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Calibration is not a tie-breaking nicety here; it is the selection criterion
+that follows from the architecture. The fusion gate weights the model by its
+prediction entropy (Eq.~\ref{eq:entropy}), so a model whose probabilities
+mean what they say feeds the gate honest reliabilities, while an
+over-confident ensemble would systematically mis-weight the fusion. The
+transformer additionally serves as the system's shared backbone---the same
+encoder feeds the multi-task heads, the transfer stage, the attribution
+layer, and the embedding the gate consumes---which a tree ensemble cannot do.
+We state the counterfactual plainly: on this dataset alone, one could deploy
+Extra Trees and lose almost no raw accuracy. The transformer earns the
+production slot on calibration, balanced-metric leadership without feature
+engineering, and transferability, not on headline accuracy.
+
+\subsection{Transfer to the Test Bench}
+\label{sec:results-transfer}
+Fine-tuned on the physics-labelled ZHT1 campaign and evaluated
+leave-one-speed-out across ten held-out speeds, the transferred model reached
+a mean macro-F1 of 0.992 (minimum fold 0.953). Two qualifications keep this
+number in perspective: the lab campaign spans two classes (healthy and the
+seeded outer-race defect), a far easier space than CWRU's four; and the
+figure comes from the transfer evaluation script rather than the main
+benchmark suite. We also report a result we cannot yet explain: recordings of
+the defective bearing under the heaviest load condition produce no detectable
+fault signature for \emph{any} expert---physics, model, or DSP. We have left
+this as an open question for the laboratory (plausible candidates include
+load-path changes unseating the defect, or the impacts falling below the
+noise floor at that operating point) rather than excluding the condition
+silently. That all three independent experts go quiet together is itself
+weak evidence that the signature is absent from the signal, not merely missed
+by a detector.
+
+\subsection{The Physics Expert as a Standalone Classifier}
+\label{sec:results-physics}
+Scoring the physics expert alone on 40 labelled CWRU recordings
+(Table~\ref{tab:physics}, Figs.~\ref{fig:physconf}--\ref{fig:physdet}) makes
+the case for fusion more crisply than any architectural argument. Where the
+expert speaks, it is close to calibration-grade: it never false-alarmed on a
+healthy recording (detection specificity 1.00), its inner-race and outer-race
+confirmations had perfect precision, and its fault-frequency localization
+error was 1.44\,Hz mean (1.39 median)---it points at the defect frequency to
+within a couple of spectral bins. But its harmonic-series and
+modulation-depth gates trade recall for that precision: detection sensitivity
+was 0.50, and every one of twelve ball-fault recordings was labelled normal,
+the classical failure of a conservative envelope detector on the fault family
+whose signature fades in and out of the load zone. Overall accuracy (0.550)
+is therefore almost meaningless as a summary; the expert is a
+zero-false-alarm anchor with a known blind spot, not a classifier.
+
+\begin{table}[!t]
+\caption{Physics expert standalone on 40 labelled CWRU recordings.}
+\label{tab:physics}
+\centering
+\footnotesize
+\begin{tabular}{@{}lc@{}}
+\toprule
+Metric & Value \\
+\midrule
+Accuracy / balanced accuracy & 0.550 / 0.625 \\
+Macro-F1 & 0.504 \\
+Cohen $\kappa$ / MCC & 0.444 / 0.550 \\
+Detection specificity (healthy recall) & \textbf{1.000} \\
+Detection sensitivity (fault recall) & 0.500 \\
+Localization error, mean / median & \textbf{1.44 / 1.39\,Hz} \\
+Ball-fault recordings confirmed & 0 of 12 \\
+IR / OR confirmations with correct family & 10/10, 8/8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{physics_confusion_matrix}
+\caption{Physics-expert confusion matrix on 40 CWRU recordings (benchmark
+suite output). Every error is an abstention---a fault read as
+``normal''---never a cross-family confusion or a healthy false alarm; ball
+faults are the systematic blind spot.}
+\label{fig:physconf}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{physics_detection_localization}
+\caption{Physics-expert detection and localization (benchmark suite output):
+perfect specificity, 0.50 sensitivity, and $\sim$1.4-Hz fault-frequency
+localization---the profile of a trustworthy but conservative anchor.}
+\label{fig:physdet}
+\end{figure}
+
+\subsection{Explanation Faithfulness and the Value of Dissent}
+\label{sec:results-xai}
+On 11 labelled CWRU recordings with the pretrained transformer
+(Table~\ref{tab:xai}, Fig.~\ref{fig:xaifig}), the occlusion attributions pass
+the quantitative bar for being taken seriously: removing the top-$k$
+attributed bands collapses the prediction (comprehensiveness 0.836) while
+keeping only those bands nearly preserves it (sufficiency 0.087); deleting
+bands in attributed order degrades the model far faster than random deletion
+(deletion AUC 0.160 versus 0.697, a faithfulness gap of 0.538); the ranking
+survives input noise (Spearman stability 0.970) and is concentrated (96.6\%
+of attribution mass in the top bands). The mean attended frequency across
+recordings is 2561\,Hz---inside the impact-excited resonance band the physics
+predicts, which is the loop-closure a black box cannot otherwise offer.
+
+\begin{table}[!t]
+\caption{Attribution faithfulness on 11 CWRU recordings (occlusion, 64
+bands, top-$k{=}6$).}
+\label{tab:xai}
+\centering
+\footnotesize
+\begin{tabular}{@{}lc@{}}
+\toprule
+Metric & Value \\
+\midrule
+Model accuracy on this set & 1.000 \\
+Comprehensiveness / sufficiency & 0.836 / 0.087 \\
+Deletion AUC, ordered vs.\ random & 0.160 vs.\ 0.697 \\
+Faithfulness gap & 0.538 \\
+Stability (Spearman under noise) & 0.970 \\
+Sparsity (top-$k$ attribution mass) & 0.966 \\
+Mean attended frequency & 2561\,Hz \\
+Model--physics agreement rate & 0.545 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{xai_metrics}
+\caption{Explanation-quality metrics (benchmark suite output): faithfulness
+(comprehensiveness high, sufficiency low, ordered deletion far below random),
+stability, and sparsity together justify showing the attribution to an
+operator.}
+\label{fig:xaifig}
+\end{figure}
+
+The agreement row deserves the careful reading. The model was correct on
+every recording in this set, yet physics agreed with it only 54.5\% of the
+time. The disagreements are therefore not model errors; they are the
+recordings---predominantly ball faults---where the conservative physics
+expert declines to confirm what the model correctly calls. This is the
+system's central design claim visible in data: two honest experts genuinely
+see the signal differently on weak faults, the disagreement is surfaced to
+the operator with both experts' evidence, and hiding it (in either direction)
+would discard exactly the information an analyst needs.
+
+\subsection{Advisory Retrieval Quality}
+\label{sec:results-rag}
+On a 24-question gold set (each question paired with the knowledge document
+that should be retrieved) over the indexed corpus, retrieval achieved the
+standard IR battery of Table~\ref{tab:rag} and Fig.~\ref{fig:ragfig}. The
+property that matters for safety is grounding: citation coverage is 1.000
+with zero fabricated sources---by construction the advisor can only cite
+retrieved, auditable documents. Precision@4 of 0.594 reflects the gold set's
+one-relevant-document-per-question design more than retrieval failure; the
+rank-sensitive metrics (MRR 0.729, nDCG@4 0.786) are the informative ones.
+
+\begin{table}[!t]
+\caption{Advisory layer: retrieval and grounding on a 24-question gold set
+over 28 documents / 242 chunks (MiniLM, 384-d).}
+\label{tab:rag}
+\centering
+\footnotesize
+\begin{tabular}{@{}lc@{}}
+\toprule
+Metric & Value \\
+\midrule
+Hit-rate@4 & 0.917 \\
+Precision@4 / Recall@4 & 0.594 / 0.688 \\
+MRR / nDCG@4 & 0.729 / 0.786 \\
+Mean top-1 similarity & 0.586 \\
+Context relevance & 0.626 \\
+Citation coverage & \textbf{1.000} \\
+Fabricated sources & \textbf{0} \\
+Retrieval latency, mean / p95 & 862 / 1922 ms \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{rag_metrics}
+\caption{Advisory retrieval and grounding metrics (benchmark suite output).}
+\label{fig:ragfig}
+\end{figure}
+
+\subsection{Twin Closure and Runtime}
+For each of the four conditions, signals synthesized by the twin
+(Eq.~\ref{eq:twin}), written through the production file writer, and ingested
+by the unmodified pipeline are recovered by name by the independent physics
+diagnosis, with the healthy control staying healthy and verdicts invariant to
+the load multiplier (Figs.~\ref{fig:twinsignal} and~\ref{fig:envcompare} are
+this closure, drawn). The synthetic-data training guard is exercised by
+test: a manifest row pointing into the twin's folder aborts training with an
+explicit error. End-to-end, a live recording is diagnosed, fused, explained,
+persisted, and broadcast in a few seconds on commodity hardware, dominated by
+the advisory LLM call when a hosted backend is configured.
+
+% =============================================================================
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+\subsection{Threats to Validity}
+Three limitations bound the claims. First, CWRU is near-saturated for
+four-class classification, so the model benchmark differentiates the field on
+calibration and balanced metrics rather than raw accuracy; we have framed the
+selection accordingly, and we caution readers against interpreting any
+single-model accuracy on CWRU---ours included---as evidence of deployment
+readiness. Second, the ZHT1 campaign currently contains one seeded fault
+type, so the transferred model's 0.992 macro-F1 is a two-class result and the
+learned fusion gate cannot yet be trained honestly on the target machine; the
+analytic gate ships until it can. Third, the fusion weights themselves have
+not been validated against a multi-fault target-machine ground truth, for the
+same data-availability reason; what is validated is each expert
+independently, the gate's inputs, and the dissent mechanism. A fourth,
+softer caveat: the twin's closure tests validate the \emph{pipeline}, not the
+physical fidelity of the synthesis---the twin shares its signal model with
+the literature the physics expert is built on, so agreement between them is
+necessary but not sufficient evidence about real machines.
+
+\subsection{Lessons}
+Two observations from building the system may be of broader use. The
+near-integer fault orders of small deep-groove bearings (here $1.994\times$
+to $4.947\times$) make shaft-harmonic contamination a first-order problem
+that generic envelope pipelines mishandle silently; explicit comb precedence
+plus a modulation-depth floor separated genuine impacts from comb-shaped
+noise by more than a factor of two on our data, and we suspect many
+``bearing fault detected'' false alarms in fielded systems trace to exactly
+this geometry accident. And treating disagreement as an output rather than a
+nuisance changed how the tool is used in practice: the recordings where the
+experts split were consistently the interesting ones, either weak faults
+(model right, physics abstaining) or contamination (physics right, model
+fooled). An operator who sees only a fused verdict, however accurate, loses
+that signal.
+
+A third lesson is organizational rather than algorithmic. The governance
+rules of Section~\ref{sec:bench-rules}---one configuration file, one
+fault-frequency module, loaders that trust rows over headers, synthetic data
+fenced by test---cost little to adopt early and repeatedly prevented the
+class of silent inconsistency that plagued the first-generation system,
+whose postmortem seeded them.
+
+% =============================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+\prism{} demonstrates that a monitoring system need not choose between the
+precision of physics and the recall of learned models. Three independently
+derived experts, a reliability gate that knows when to trust each, and a
+policy of surfacing dissent produced a system whose components' measured
+failure modes are complementary: a physics expert that never false-alarms but
+misses ball faults, a transformer whose calibration (log-loss 0.135, the best
+of twelve models under leakage-free validation) makes its confidence usable
+as a fusion signal, and a DSP expert reactive to impulsiveness regardless of
+either. The explanations are quantitatively faithful and physically located;
+the advice is grounded with zero fabricated citations; the synthetic-data
+path is fenced off from training by test.
+
+Future work is concrete: seed inner-race and ball faults on the rig to
+enable honest training of the learned gate and a multi-fault transfer
+evaluation; resolve the undetectable heavy-load defective case, which we
+currently surface as an open question; extend severity beyond ISO zones
+toward remaining-useful-life estimation; and evaluate the fusion architecture
+on a second machine, where the condition-aware gate's premise---that expert
+reliability is predictable from the operating point---faces a genuine
+transfer test.
+
+% =============================================================================
+\begin{thebibliography}{35}
+
+\bibitem{mcfadden1984}
+P.~D. McFadden and J.~D. Smith, ``Model for the vibration produced by a single
+point defect in a rolling element bearing,'' \emph{J. Sound Vib.}, vol.~96,
+no.~1, pp. 69--82, 1984.
+
+\bibitem{randall2011tutorial}
+R.~B. Randall and J.~Antoni, ``Rolling element bearing diagnostics---a
+tutorial,'' \emph{Mech. Syst. Signal Process.}, vol.~25, no.~2, pp. 485--520,
+2011.
+
+\bibitem{randallbook}
+R.~B. Randall, \emph{Vibration-Based Condition Monitoring: Industrial,
+Aerospace and Automotive Applications}. Chichester, U.K.: Wiley, 2011.
+
+\bibitem{ho2000}
+D.~Ho and R.~B. Randall, ``Optimisation of bearing diagnostic techniques using
+simulated and actual bearing fault signals,'' \emph{Mech. Syst. Signal
+Process.}, vol.~14, no.~5, pp. 763--788, 2000.
+
+\bibitem{antoni2006sk}
+J.~Antoni, ``The spectral kurtosis: A useful tool for characterising
+non-stationary signals,'' \emph{Mech. Syst. Signal Process.}, vol.~20, no.~2,
+pp. 282--307, 2006.
+
+\bibitem{antoni2006skapp}
+J.~Antoni and R.~B. Randall, ``The spectral kurtosis: Application to the
+vibratory surveillance and diagnostics of rotating machines,'' \emph{Mech.
+Syst. Signal Process.}, vol.~20, no.~2, pp. 308--331, 2006.
+
+\bibitem{antoni2007kurtogram}
+J.~Antoni, ``Fast computation of the kurtogram for the detection of transient
+faults,'' \emph{Mech. Syst. Signal Process.}, vol.~21, no.~1, pp. 108--124,
+2007.
+
+\bibitem{cwru}
+Case Western Reserve University Bearing Data Center, ``Seeded fault test
+data.'' [Online]. Available: \url{https://engineering.case.edu/bearingdatacenter}
+
+\bibitem{smithrandall2015}
+W.~A. Smith and R.~B. Randall, ``Rolling element bearing diagnostics using the
+Case Western Reserve University data: A benchmark study,'' \emph{Mech. Syst.
+Signal Process.}, vol. 64--65, pp. 100--131, 2015.
+
+\bibitem{lei2020review}
+Y.~Lei, B.~Yang, X.~Jiang, F.~Jia, N.~Li, and A.~K. Nandi, ``Applications of
+machine learning to machine fault diagnosis: A review and roadmap,''
+\emph{Mech. Syst. Signal Process.}, vol. 138, art. 106587, 2020.
+
+\bibitem{zhao2019deep}
+R.~Zhao, R.~Yan, Z.~Chen, K.~Mao, P.~Wang, and R.~X. Gao, ``Deep learning and
+its applications to machine health monitoring,'' \emph{Mech. Syst. Signal
+Process.}, vol. 115, pp. 213--237, 2019.
+
+\bibitem{vaswani2017}
+A.~Vaswani \emph{et~al.}, ``Attention is all you need,'' in \emph{Proc. Adv.
+Neural Inf. Process. Syst. (NeurIPS)}, 2017, pp. 5998--6008.
+
+\bibitem{bai2018tcn}
+S.~Bai, J.~Z. Kolter, and V.~Koltun, ``An empirical evaluation of generic
+convolutional and recurrent networks for sequence modeling,'' \emph{arXiv
+preprint arXiv:1803.01271}, 2018.
+
+\bibitem{pan2010transfer}
+S.~J. Pan and Q.~Yang, ``A survey on transfer learning,'' \emph{IEEE Trans.
+Knowl. Data Eng.}, vol.~22, no.~10, pp. 1345--1359, 2010.
+
+\bibitem{jacobs1991moe}
+R.~A. Jacobs, M.~I. Jordan, S.~J. Nowlan, and G.~E. Hinton, ``Adaptive
+mixtures of local experts,'' \emph{Neural Comput.}, vol.~3, no.~1, pp. 79--87,
+1991.
+
+\bibitem{shazeer2017moe}
+N.~Shazeer \emph{et~al.}, ``Outrageously large neural networks: The
+sparsely-gated mixture-of-experts layer,'' in \emph{Proc. Int. Conf. Learn.
+Represent. (ICLR)}, 2017.
+
+\bibitem{khaleghi2013fusion}
+B.~Khaleghi, A.~Khamis, F.~O. Karray, and S.~N. Razavi, ``Multisensor data
+fusion: A review of the state-of-the-art,'' \emph{Inf. Fusion}, vol.~14,
+no.~1, pp. 28--44, 2013.
+
+\bibitem{guo2017calibration}
+C.~Guo, G.~Pleiss, Y.~Sun, and K.~Q. Weinberger, ``On calibration of modern
+neural networks,'' in \emph{Proc. Int. Conf. Mach. Learn. (ICML)}, 2017, pp.
+1321--1330.
+
+\bibitem{zeiler2014}
+M.~D. Zeiler and R.~Fergus, ``Visualizing and understanding convolutional
+networks,'' in \emph{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2014, pp.
+818--833.
+
+\bibitem{ribeiro2016lime}
+M.~T. Ribeiro, S.~Singh, and C.~Guestrin, ```Why should I trust you?'
+Explaining the predictions of any classifier,'' in \emph{Proc. 22nd ACM
+SIGKDD Int. Conf. Knowl. Discovery Data Mining}, 2016, pp. 1135--1144.
+
+\bibitem{lundberg2017shap}
+S.~M. Lundberg and S.-I. Lee, ``A unified approach to interpreting model
+predictions,'' in \emph{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)},
+2017, pp. 4765--4774.
+
+\bibitem{deyoung2020eraser}
+J.~DeYoung \emph{et~al.}, ``ERASER: A benchmark to evaluate rationalized NLP
+models,'' in \emph{Proc. 58th Annu. Meeting Assoc. Comput. Linguistics (ACL)},
+2020, pp. 4443--4458.
+
+\bibitem{lewis2020rag}
+P.~Lewis \emph{et~al.}, ``Retrieval-augmented generation for
+knowledge-intensive NLP tasks,'' in \emph{Proc. Adv. Neural Inf. Process.
+Syst. (NeurIPS)}, 2020, pp. 9459--9474.
+
+\bibitem{wang2020minilm}
+W.~Wang, F.~Wei, L.~Dong, H.~Bao, N.~Yang, and M.~Zhou, ``MiniLM: Deep
+self-attention distillation for task-agnostic compression of pre-trained
+transformers,'' in \emph{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)},
+2020, pp. 5776--5788.
+
+\bibitem{iso20816}
+\emph{Mechanical Vibration---Measurement and Evaluation of Machine
+Vibration---Part 1: General Guidelines}, ISO 20816-1:2016, International
+Organization for Standardization, Geneva, Switzerland, 2016.
+
+\bibitem{huang1998}
+N.~E. Huang \emph{et~al.}, ``The empirical mode decomposition and the Hilbert
+spectrum for nonlinear and non-stationary time series analysis,'' \emph{Proc.
+R. Soc. Lond. A}, vol. 454, pp. 903--995, 1998.
+
+\bibitem{wu2009eemd}
+Z.~Wu and N.~E. Huang, ``Ensemble empirical mode decomposition: A
+noise-assisted data analysis method,'' \emph{Adv. Adapt. Data Anal.}, vol.~1,
+no.~1, pp. 1--41, 2009.
+
+\bibitem{tao2019dt}
+F.~Tao, H.~Zhang, A.~Liu, and A.~Y.~C. Nee, ``Digital twin in industry:
+State-of-the-art,'' \emph{IEEE Trans. Ind. Informat.}, vol.~15, no.~4, pp.
+2405--2415, 2019.
+
+\bibitem{sawalhi2008sim}
+N.~Sawalhi and R.~B. Randall, ``Simulating gear and bearing interactions in
+the presence of faults---Part I: The combined gear bearing dynamic model and
+the simulation of localised bearing faults,'' \emph{Mech. Syst. Signal
+Process.}, vol.~22, no.~8, pp. 1924--1951, 2008.
+
+\bibitem{breiman2001}
+L.~Breiman, ``Random forests,'' \emph{Mach. Learn.}, vol.~45, no.~1, pp.
+5--32, 2001.
+
+\bibitem{geurts2006}
+P.~Geurts, D.~Ernst, and L.~Wehenkel, ``Extremely randomized trees,''
+\emph{Mach. Learn.}, vol.~63, no.~1, pp. 3--42, 2006.
+
+\bibitem{chen2016xgboost}
+T.~Chen and C.~Guestrin, ``XGBoost: A scalable tree boosting system,'' in
+\emph{Proc. 22nd ACM SIGKDD Int. Conf. Knowl. Discovery Data Mining}, 2016,
+pp. 785--794.
+
+\bibitem{pedregosa2011}
+F.~Pedregosa \emph{et~al.}, ``Scikit-learn: Machine learning in Python,''
+\emph{J. Mach. Learn. Res.}, vol.~12, pp. 2825--2830, 2011.
+
+\bibitem{paszke2019}
+A.~Paszke \emph{et~al.}, ``PyTorch: An imperative style, high-performance
+deep learning library,'' in \emph{Proc. Adv. Neural Inf. Process. Syst.
+(NeurIPS)}, 2019, pp. 8024--8035.
+
+\end{thebibliography}
+
+\end{document}

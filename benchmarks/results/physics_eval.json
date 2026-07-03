@@ -1,0 +1,521 @@
+{
+  "aggregate": {
+    "n_recordings": 40,
+    "accuracy": 0.55,
+    "balanced_accuracy": 0.625,
+    "macro_f1": 0.5041958041958041,
+    "weighted_f1": 0.5434965034965036,
+    "cohen_kappa": 0.4444444444444444,
+    "mcc": 0.5500190982169267,
+    "confusion": [
+      [
+        4,
+        0,
+        0,
+        0
+      ],
+      [
+        2,
+        10,
+        0,
+        0
+      ],
+      [
+        4,
+        0,
+        8,
+        0
+      ],
+      [
+        12,
+        0,
+        0,
+        0
+      ]
+    ],
+    "per_class": {
+      "normal": {
+        "precision": 0.18181818181818182,
+        "recall": 1.0,
+        "f1": 0.3076923076923077,
+        "support": 4
+      },
+      "inner_race": {
+        "precision": 1.0,
+        "recall": 0.8333333333333334,
+        "f1": 0.9090909090909091,
+        "support": 12
+      },
+      "outer_race": {
+        "precision": 1.0,
+        "recall": 0.6666666666666666,
+        "f1": 0.8,
+        "support": 12
+      },
+      "ball_fault": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 12
+      }
+    },
+    "detection_sensitivity": 0.5,
+    "detection_specificity": 1.0,
+    "detection_confusion": {
+      "tp": 18,
+      "fn": 18,
+      "tn": 4,
+      "fp": 0
+    },
+    "mean_localization_error_hz": 1.4405123712676213,
+    "median_localization_error_hz": 1.3915009851339164
+  },
+  "per_recording": [
+    {
+      "file": "B007_0.mat",
+      "true": "ball_fault",
+      "physics": "normal",
+      "loc_err_hz": 1.324557078467907,
+      "energy": {
+        "outer_race": 0.04797650660332832,
+        "inner_race": 0.026256841752440384,
+        "ball_fault": 0.03326869696023
+      }
+    },
+    {
+      "file": "B007_1.mat",
+      "true": "ball_fault",
+      "physics": "normal",
+      "loc_err_hz": 1.64030191268629,
+      "energy": {
+        "outer_race": 0.019586816782701175,
+        "inner_race": 0.010072739740510579,
+        "ball_fault": 0.009514077042190596
+      }
+    },
+    {
+      "file": "B007_2.mat",
+      "true": "ball_fault",
+      "physics": "normal",
+      "loc_err_hz": 0.9402520209011946,
+      "energy": {
+        "outer_race": 0.024502811134799747,
+        "inner_race": 0.020075621899878777,
+        "ball_fault": 0.0
+      }
+    },
+    {
+      "file": "B007_3.mat",
+      "true": "ball_fault",
+      "physics": "normal",
+      "loc_err_hz": 1.159809795225442,
+      "energy": {
+        "outer_race": 0.05925668418470981,
+        "inner_race": 0.01885909305720097,
+        "ball_fault": 0.008817742568109783
+      }
+    },
+    {
+      "file": "B014_0.mat",
+      "true": "ball_fault",
+      "physics": "normal",
+      "loc_err_hz": 1.4676549233480642,
+      "energy": {
+        "outer_race": 0.0,
+        "inner_race": 0.0,
+        "ball_fault": 0.04700197495060637
+      }
+    },
+    {
+      "file": "B014_1.mat",
+      "true": "ball_fault",
+      "physics": "normal",
+      "loc_err_hz": 0.5821735083943906,
+      "energy": {
+        "outer_race": 0.0,
+        "inner_race": 0.0,
+        "ball_fault": 0.02135384383938938
+      }
+    },
+    {
+      "file": "B014_2.mat",
+      "true": "ball_fault",
+      "physics": "normal",
+      "loc_err_hz": 1.05135821412955,
+      "energy": {
+        "outer_race": 0.0,
+        "inner_race": 0.0,
+        "ball_fault": 0.024300911321423653
+      }
+    },
+    {
+      "file": "B014_3.mat",
+      "true": "ball_fault",
+      "physics": "normal",
+      "loc_err_hz": 0.910647263335278,
+      "energy": {
+        "outer_race": 0.011869902235267895,
+        "inner_race": 0.0,
+        "ball_fault": 0.0
+      }
+    },
+    {
+      "file": "B021_0.mat",
+      "true": "ball_fault",
+      "physics": "normal",
+      "loc_err_hz": 0.9691930424857645,
+      "energy": {
+        "outer_race": 0.08954331040660599,
+        "inner_race": 0.041474479719504645,
+        "ball_fault": 0.07907381763290189
+      }
+    },
+    {
+      "file": "B021_1.mat",
+      "true": "ball_fault",
+      "physics": "normal",
+      "loc_err_hz": 1.0586854641552286,
+      "energy": {
+        "outer_race": 0.0432673740429798,
+        "inner_race": 0.02757647523394896,
+        "ball_fault": 0.025927241632771405
+      }
+    },
+    {
+      "file": "B021_2.mat",
+      "true": "ball_fault",
+      "physics": "normal",
+      "loc_err_hz": null,
+      "energy": {
+        "outer_race": 0.0,
+        "inner_race": 0.0,
+        "ball_fault": 0.0
+      }
+    },
+    {
+      "file": "B021_3.mat",
+      "true": "ball_fault",
+      "physics": "normal",
+      "loc_err_hz": 2.517003113774763,
+      "energy": {
+        "outer_race": 0.0,
+        "inner_race": 0.0,
+        "ball_fault": 2.8365845974534084e-05
+      }
+    },
+    {
+      "file": "IR007_0.mat",
+      "true": "inner_race",
+      "physics": "inner_race",
+      "loc_err_hz": 1.1330443200169213,
+      "energy": {
+        "outer_race": 0.17963078782512418,
+        "inner_race": 0.6316546120969034,
+        "ball_fault": 0.0
+      }
+    },
+    {
+      "file": "IR007_1.mat",
+      "true": "inner_race",
+      "physics": "inner_race",
+      "loc_err_hz": 1.7408377072768368,
+      "energy": {
+        "outer_race": 0.13135978519406016,
+        "inner_race": 0.38276387224454617,
+        "ball_fault": 0.03237612100960606
+      }
+    },
+    {
+      "file": "IR007_2.mat",
+      "true": "inner_race",
+      "physics": "inner_race",
+      "loc_err_hz": 1.2232485782085518,
+      "energy": {
+        "outer_race": 0.09945198968331846,
+        "inner_race": 0.3749395048497834,
+        "ball_fault": 0.0
+      }
+    },
+    {
+      "file": "IR007_3.mat",
+      "true": "inner_race",
+      "physics": "inner_race",
+      "loc_err_hz": 1.211659415070227,
+      "energy": {
+        "outer_race": 0.12990492665683684,
+        "inner_race": 0.3894168410711312,
+        "ball_fault": 0.0
+      }
+    },
+    {
+      "file": "IR014_0.mat",
+      "true": "inner_race",
+      "physics": "normal",
+      "loc_err_hz": 1.1295022047092687,
+      "energy": {
+        "outer_race": 0.0,
+        "inner_race": 0.0,
+        "ball_fault": 0.06149216633095232
+      }
+    },
+    {
+      "file": "IR014_1.mat",
+      "true": "inner_race",
+      "physics": "normal",
+      "loc_err_hz": 4.081813654488805,
+      "energy": {
+        "outer_race": 0.0,
+        "inner_race": 0.0,
+        "ball_fault": 0.05224718668264942
+      }
+    },
+    {
+      "file": "IR014_2.mat",
+      "true": "inner_race",
+      "physics": "inner_race",
+      "loc_err_hz": 0.7912320152187627,
+      "energy": {
+        "outer_race": 0.04296922415476743,
+        "inner_race": 0.13563755449440792,
+        "ball_fault": 0.0
+      }
+    },
+    {
+      "file": "IR014_3.mat",
+      "true": "inner_race",
+      "physics": "inner_race",
+      "loc_err_hz": 0.7363968518375165,
+      "energy": {
+        "outer_race": 0.027997426030959418,
+        "inner_race": 0.11479895302493305,
+        "ball_fault": 0.0
+      }
+    },
+    {
+      "file": "IR021_0.mat",
+      "true": "inner_race",
+      "physics": "inner_race",
+      "loc_err_hz": 0.7713891870101496,
+      "energy": {
+        "outer_race": 0.0005425144231671454,
+        "inner_race": 0.0022488072291443778,
+        "ball_fault": 0.0004681233341494821
+      }
+    },
+    {
+      "file": "IR021_1.mat",
+      "true": "inner_race",
+      "physics": "inner_race",
+      "loc_err_hz": 1.6478022563149963,
+      "energy": {
+        "outer_race": 0.2336257209055776,
+        "inner_race": 0.36253047945645994,
+        "ball_fault": 0.22703552915540243
+      }
+    },
+    {
+      "file": "IR021_2.mat",
+      "true": "inner_race",
+      "physics": "inner_race",
+      "loc_err_hz": 0.869128579690539,
+      "energy": {
+        "outer_race": 9.552416191054675e-06,
+        "inner_race": 2.8584287860975958e-05,
+        "ball_fault": 0.0
+      }
+    },
+    {
+      "file": "IR021_3.mat",
+      "true": "inner_race",
+      "physics": "inner_race",
+      "loc_err_hz": 0.869128579690539,
+      "energy": {
+        "outer_race": 9.552416191054675e-06,
+        "inner_race": 2.8584287860975958e-05,
+        "ball_fault": 0.0
+      }
+    },
+    {
+      "file": "Normal_0.mat",
+      "true": "normal",
+      "physics": "normal",
+      "loc_err_hz": null,
+      "energy": {
+        "outer_race": 0.0,
+        "inner_race": 0.0,
+        "ball_fault": 0.0
+      }
+    },
+    {
+      "file": "Normal_1.mat",
+      "true": "normal",
+      "physics": "normal",
+      "loc_err_hz": null,
+      "energy": {
+        "outer_race": 0.0,
+        "inner_race": 0.0,
+        "ball_fault": 0.0
+      }
+    },
+    {
+      "file": "Normal_2.mat",
+      "true": "normal",
+      "physics": "normal",
+      "loc_err_hz": null,
+      "energy": {
+        "outer_race": 0.0,
+        "inner_race": 0.0,
+        "ball_fault": 0.0
+      }
+    },
+    {
+      "file": "Normal_3.mat",
+      "true": "normal",
+      "physics": "normal",
+      "loc_err_hz": null,
+      "energy": {
+        "outer_race": 0.0,
+        "inner_race": 0.0,
+        "ball_fault": 0.0
+      }
+    },
+    {
+      "file": "OR007@6_0.mat",
+      "true": "outer_race",
+      "physics": "outer_race",
+      "loc_err_hz": 2.0941304162619474,
+      "energy": {
+        "outer_race": 2.369777525296956,
+        "inner_race": 0.7448482121076632,
+        "ball_fault": 0.9133682832821868
+      }
+    },
+    {
+      "file": "OR007@6_1.mat",
+      "true": "outer_race",
+      "physics": "outer_race",
+      "loc_err_hz": 1.9765067314297857,
+      "energy": {
+        "outer_race": 2.0866428631805953,
+        "inner_race": 0.7102442430525719,
+        "ball_fault": 0.84142299599384
+      }
+    },
+    {
+      "file": "OR007@6_2.mat",
+      "true": "outer_race",
+      "physics": "outer_race",
+      "loc_err_hz": 2.0232710031366534,
+      "energy": {
+        "outer_race": 2.115376734487279,
+        "inner_race": 0.6900441371061645,
+        "ball_fault": 0.8526268496963915
+      }
+    },
+    {
+      "file": "OR007@6_3.mat",
+      "true": "outer_race",
+      "physics": "outer_race",
+      "loc_err_hz": 1.9744156721391164,
+      "energy": {
+        "outer_race": 2.0137243929304343,
+        "inner_race": 0.7177606321852033,
+        "ball_fault": 0.8386300239196681
+      }
+    },
+    {
+      "file": "OR014@6_0.mat",
+      "true": "outer_race",
+      "physics": "normal",
+      "loc_err_hz": 1.4497718323491882,
+      "energy": {
+        "outer_race": 0.03754321240482181,
+        "inner_race": 0.021379576134718282,
+        "ball_fault": 0.011534472815046088
+      }
+    },
+    {
+      "file": "OR014@6_1.mat",
+      "true": "outer_race",
+      "physics": "normal",
+      "loc_err_hz": 1.8638659691583506,
+      "energy": {
+        "outer_race": 0.010675326840807825,
+        "inner_race": 0.028876882562473304,
+        "ball_fault": 0.0
+      }
+    },
+    {
+      "file": "OR014@6_2.mat",
+      "true": "outer_race",
+      "physics": "normal",
+      "loc_err_hz": 1.3915009851339164,
+      "energy": {
+        "outer_race": 0.030033838953156984,
+        "inner_race": 0.025813373737630877,
+        "ball_fault": 0.0
+      }
+    },
+    {
+      "file": "OR014@6_3.mat",
+      "true": "outer_race",
+      "physics": "normal",
+      "loc_err_hz": 1.6950203291535928,
+      "energy": {
+        "outer_race": 0.018705676820989173,
+        "inner_race": 0.011339006978927979,
+        "ball_fault": 0.0
+      }
+    },
+    {
+      "file": "OR021@6_0.mat",
+      "true": "outer_race",
+      "physics": "outer_race",
+      "loc_err_hz": 1.5594646099123917,
+      "energy": {
+        "outer_race": 0.757461956707595,
+        "inner_race": 0.20095809311576746,
+        "ball_fault": 0.21913058019850018
+      }
+    },
+    {
+      "file": "OR021@6_1.mat",
+      "true": "outer_race",
+      "physics": "outer_race",
+      "loc_err_hz": 1.4806963430204891,
+      "energy": {
+        "outer_race": 0.7695959777814612,
+        "inner_race": 0.18048939259149688,
+        "ball_fault": 0.2064977282538601
+      }
+    },
+    {
+      "file": "OR021@6_2.mat",
+      "true": "outer_race",
+      "physics": "outer_race",
+      "loc_err_hz": 1.558198006723707,
+      "energy": {
+        "outer_race": 0.7160945992356238,
+        "inner_race": 0.1850016755829331,
+        "ball_fault": 0.21903727426575337
+      }
+    },
+    {
+      "file": "OR021@6_3.mat",
+      "true": "outer_race",
+      "physics": "outer_race",
+      "loc_err_hz": 1.5242714095106085,
+      "energy": {
+        "outer_race": 0.6645234775123218,
+        "inner_race": 0.18679520932559907,
+        "ball_fault": 0.18619475348869577
+      }
+    }
+  ],
+  "classes": [
+    "normal",
+    "inner_race",
+    "outer_race",
+    "ball_fault"
+  ]
+}

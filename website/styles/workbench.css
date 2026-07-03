@@ -280,6 +280,13 @@
   margin: 0 auto;
 }
 
+/* ---- EMD / EEMD intrinsic-mode stack (spans 2 cols where room allows) ---- */
+.wb-panel--emd { grid-column: span 2; }
+.wb-panel--emd .wb-chart { min-height: 240px; }
+.wb-emd__sub { flex: 0 0 auto; margin: var(--s2) 0 0; font-size: var(--fs-2xs);
+  color: var(--muted); line-height: var(--lh-body); overflow-wrap: anywhere; }
+@media (max-width: 720px) { .wb-panel--emd { grid-column: auto; } }
+
 /* ---- DSP expert output card (third expert's own call + per-class scores) -- */
 .wb-panel--dsp { --sev: var(--ion); }
 .wb-panel--dsp.is-normal { --sev: var(--ok); }
@@ -337,3 +344,18 @@
 @media (max-width: 760px) {
   .wb-header__bar { flex-direction: column; align-items: stretch; }
 }
+
+/* ---- follow-live banner: auto-load readings (twin or rig) ----------------- */
+.wb-follow { display: flex; align-items: center; gap: var(--s3); margin-top: var(--s3);
+  flex-wrap: wrap; }
+.wb-follow__toggle { display: inline-flex; align-items: center; gap: 0.5em;
+  font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--ink-dim); background: var(--panel-2, #161e22);
+  border: 1px solid var(--line-2); border-radius: 999px; padding: 0.34em 0.8em; cursor: pointer;
+  transition: color .15s, border-color .15s; }
+.wb-follow__toggle:hover { color: var(--ink); }
+.wb-follow__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted);
+  transition: background .15s, box-shadow .15s; }
+.wb-follow__toggle.is-on { color: var(--ink); border-color: var(--trace); }
+.wb-follow__toggle.is-on .wb-follow__dot { background: var(--trace); box-shadow: 0 0 8px var(--trace); }
+.wb-follow__hint { color: var(--muted); font-size: var(--fs-2xs); }

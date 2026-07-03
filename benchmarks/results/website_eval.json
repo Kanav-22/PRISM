@@ -1,0 +1,182 @@
+{
+  "summary": {
+    "build_system": "none (zero-build static site)",
+    "runtime_js_dependencies": 0,
+    "third_party_js_cdn": 0,
+    "external_resources": [
+      "Google Fonts CSS"
+    ],
+    "own_chart_library_loc": 378,
+    "total_raw_bytes": 624429,
+    "total_gzip_bytes": 198579,
+    "total_raw_kb": 609.8,
+    "total_gzip_kb": 193.9,
+    "est_full_site_load_10mbps_ms": 158.9,
+    "n_html_pages": 6,
+    "total_loc": 5962
+  },
+  "payload": {
+    "html": {
+      "files": 6,
+      "raw_bytes": 49536,
+      "gzip_bytes": 14964,
+      "loc": 1004
+    },
+    "js": {
+      "files": 19,
+      "raw_bytes": 493121,
+      "gzip_bytes": 162094,
+      "loc": 3449
+    },
+    "css": {
+      "files": 9,
+      "raw_bytes": 81772,
+      "gzip_bytes": 21521,
+      "loc": 1509
+    }
+  },
+  "pages": {
+    "advisor.html": {
+      "requests": {
+        "scripts": 7,
+        "stylesheets": 6,
+        "images": 0,
+        "third_party_js": 0,
+        "google_fonts": 1
+      },
+      "a11y": {
+        "has_lang": true,
+        "has_viewport": true,
+        "has_title": true,
+        "has_meta_description": true,
+        "imgs": 0,
+        "imgs_with_alt": 0,
+        "aria_attrs": 8,
+        "roles": 0,
+        "semantic_landmarks": 6,
+        "buttons": 6
+      },
+      "html_gzip_bytes": 1916
+    },
+    "dashboard.html": {
+      "requests": {
+        "scripts": 9,
+        "stylesheets": 5,
+        "images": 0,
+        "third_party_js": 0,
+        "google_fonts": 1
+      },
+      "a11y": {
+        "has_lang": true,
+        "has_viewport": true,
+        "has_title": true,
+        "has_meta_description": true,
+        "imgs": 0,
+        "imgs_with_alt": 0,
+        "aria_attrs": 9,
+        "roles": 0,
+        "semantic_landmarks": 8,
+        "buttons": 0
+      },
+      "html_gzip_bytes": 1765
+    },
+    "history.html": {
+      "requests": {
+        "scripts": 8,
+        "stylesheets": 6,
+        "images": 0,
+        "third_party_js": 0,
+        "google_fonts": 1
+      },
+      "a11y": {
+        "has_lang": true,
+        "has_viewport": true,
+        "has_title": true,
+        "has_meta_description": true,
+        "imgs": 0,
+        "imgs_with_alt": 0,
+        "aria_attrs": 5,
+        "roles": 0,
+        "semantic_landmarks": 6,
+        "buttons": 0
+      },
+      "html_gzip_bytes": 1552
+    },
+    "index.html": {
+      "requests": {
+        "scripts": 10,
+        "stylesheets": 5,
+        "images": 0,
+        "third_party_js": 0,
+        "google_fonts": 1
+      },
+      "a11y": {
+        "has_lang": true,
+        "has_viewport": true,
+        "has_title": true,
+        "has_meta_description": true,
+        "imgs": 0,
+        "imgs_with_alt": 0,
+        "aria_attrs": 18,
+        "roles": 1,
+        "semantic_landmarks": 9,
+        "buttons": 0
+      },
+      "html_gzip_bytes": 3821
+    },
+    "twin.html": {
+      "requests": {
+        "scripts": 7,
+        "stylesheets": 5,
+        "images": 0,
+        "third_party_js": 0,
+        "google_fonts": 1
+      },
+      "a11y": {
+        "has_lang": true,
+        "has_viewport": true,
+        "has_title": true,
+        "has_meta_description": true,
+        "imgs": 0,
+        "imgs_with_alt": 0,
+        "aria_attrs": 8,
+        "roles": 0,
+        "semantic_landmarks": 7,
+        "buttons": 0
+      },
+      "html_gzip_bytes": 2055
+    },
+    "workbench.html": {
+      "requests": {
+        "scripts": 9,
+        "stylesheets": 6,
+        "images": 0,
+        "third_party_js": 0,
+        "google_fonts": 1
+      },
+      "a11y": {
+        "has_lang": true,
+        "has_viewport": true,
+        "has_title": true,
+        "has_meta_description": true,
+        "imgs": 0,
+        "imgs_with_alt": 0,
+        "aria_attrs": 21,
+        "roles": 2,
+        "semantic_landmarks": 33,
+        "buttons": 8
+      },
+      "html_gzip_bytes": 3855
+    }
+  },
+  "accessibility": {
+    "pages_with_lang": 6,
+    "pages_with_viewport": 6,
+    "pages_with_title": 6,
+    "pages_with_meta_desc": 6,
+    "img_alt_coverage": 0.0,
+    "total_aria_attrs": 69,
+    "total_semantic_landmarks": 69,
+    "n_pages": 6
+  }
+}

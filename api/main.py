@@ -36,6 +36,7 @@ from api.watcher import run_watcher
 from config import load_config, resolve_path
 from ingestion.manifest import rpm_from_filename
 from storage.store import get_store
+from twin.engine import TwinEngine
 
 _FRONTEND = resolve_path("app")   # M:\PRISM_BEST\app (React console + landing page)
 
@@ -52,9 +53,18 @@ async def lifespan(app: FastAPI):
     cfg = load_config()
     thread: threading.Thread | None = None
     stop = threading.Event()
-    if bool(cfg["api"].get("watcher_in_server", False)):
-        loop = asyncio.get_running_loop()
+    loop = asyncio.get_running_loop()
 
+    # Digital twin (Phase G): created here so its emits can hop to THIS event loop
+    # for the /ws broadcast. The engine starts idle - the website starts/stops it
+    # via POST /api/twin. Available regardless of the watcher flag.
+    def _on_twin_emit(status: dict) -> None:
+        asyncio.run_coroutine_threadsafe(
+            manager.broadcast({"event": "twin", "status": status}), loop)
+
+    app.state.twin = TwinEngine(cfg, on_emit=_on_twin_emit)
+
+    if bool(cfg["api"].get("watcher_in_server", False)):
         def _on_report(report: dict) -> None:
             # Unified broadcast shape (dashboard revamp Phase A): the FULL web
             # report (charts + diagnosis_id for drill-down). verdict/severity/
@@ -71,6 +81,8 @@ async def lifespan(app: FastAPI):
         thread.start()
         print("[api] watcher running in-server (thread prism-watcher)")
     yield
+    if app.state.twin is not None:
+        app.state.twin.stop()
     if thread is not None:
         stop.set()
         thread.join(timeout=float(cfg["api"]["watch_interval_seconds"]) + 1.0)
@@ -78,6 +90,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="PRISM_BEST", version="0.6", lifespan=lifespan)
 app.state.store = None        # tests may inject a temp store here
+app.state.twin = None         # set by lifespan; _twin() lazily falls back for tests
 
 
 @app.middleware("http")
@@ -98,6 +111,20 @@ async def _revalidate_static(request, call_next):
 
 def _store():
     return app.state.store if app.state.store is not None else get_store(load_config())
+
+
+_twin_fallback: TwinEngine | None = None
+
+
+def _twin() -> TwinEngine:
+    """The live twin engine. lifespan creates one wired to the event loop; outside
+    lifespan (tests/TestClient) a no-broadcast singleton is created lazily."""
+    global _twin_fallback
+    if app.state.twin is not None:
+        return app.state.twin
+    if _twin_fallback is None:
+        _twin_fallback = TwinEngine(load_config())
+    return _twin_fallback
 
 
 class ConnectionManager:
@@ -188,25 +215,25 @@ def api_diagnose(file: UploadFile = File(...), manual_rpm: float | None = None,
     from api.report import build_web_report
     from api.auth import cfg_with_bearing
     manual_rpm = _resolve_rpm(manual_rpm, file.filename)
-    tmp = Path(tempfile.gettempdir()) / f"prism_web_{file.filename}"
-    with open(tmp, "wb") as f:
+    # Persist the upload (not a throwaway temp): the model card re-runs the model
+    # on the file on disk via /diagnoses/{id}/explain, and history drill-down may
+    # too. A deleted temp left every uploaded reading showing "model unavailable".
+    uploads = resolve_path("paths.uploads_dir")
+    uploads.mkdir(parents=True, exist_ok=True)
+    saved = uploads / Path(file.filename).name
+    with open(saved, "wb") as f:
         shutil.copyfileobj(file.file, f)
     s = _store()
     bearing = _active_bearing(s, uid)
     try:
-        try:
-            report = build_web_report(tmp, manual_rpm=manual_rpm,
-                                      cfg=cfg_with_bearing(bearing))
-        finally:
-            try:
-                tmp.unlink()
-            except OSError:
-                pass
+        report = build_web_report(saved, manual_rpm=manual_rpm,
+                                  cfg=cfg_with_bearing(bearing))
         # Bug 3.3 fix: persist web uploads (the same seam process_recording uses)
         # so they show in history/trend. The bearing geometry actually USED is
-        # stored (config default, or the user's active-setup override).
+        # stored (config default, or the user's active-setup override). The path
+        # stored is the persisted upload so the model card can re-run later.
         rid = s.add_recording(
-            oros_file=file.filename, health_state=None,
+            oros_file=str(saved), health_state=None,
             speed_rpm=report["shaft"]["rpm"], source_fs=report["fs_source"],
             duration_s=report["duration_s"], n_samples=report["n_samples"],
             bearing_geometry=report.get("geometry"))
@@ -319,6 +346,46 @@ async def set_source(source: str = Body(..., embed=True)):
         raise HTTPException(status_code=400, detail=str(e))
     await manager.broadcast({"event": "source", "active": active})
     return {"active": active, "available": available_sources(cfg)}
+
+
+@app.get("/api/twin")
+def get_twin():
+    """Digital-twin engine status (running, condition, cadence, emit count, and a
+    decimated preview of the raw waveform it last generated)."""
+    return _twin().status()
+
+
+@app.post("/api/twin")
+async def set_twin(action: str = Body(..., embed=True),
+                   condition: str | None = Body(None),
+                   rpm: float | None = Body(None),
+                   severity: str | None = Body(None),
+                   load: str | None = Body(None),
+                   interval_s: float | None = Body(None)):
+    """Start or stop the digital twin from the website. `start` also hard-switches
+    the active source to the twin (so the watcher consumes the twin folder and the
+    Dashboard follows) and emits one reading immediately, then every interval.
+    Broadcasts a `source` event (on start) and a `twin` status event so every
+    connected client reflects the change."""
+    eng = _twin()
+    act = (action or "").lower()
+    if act == "start":
+        from api.source_state import set_active_source
+        cfg = load_config()
+        try:
+            active = set_active_source("twin", cfg)
+            status = eng.start(condition=condition, rpm=rpm, severity=severity,
+                               load=load, interval_s=interval_s)
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        await manager.broadcast({"event": "source", "active": active})
+    elif act == "stop":
+        status = eng.stop()
+    else:
+        raise HTTPException(status_code=400,
+                            detail="action must be 'start' or 'stop'")
+    await manager.broadcast({"event": "twin", "status": status})
+    return status
 
 
 @app.get("/config")
@@ -498,6 +565,59 @@ def diagnosis_report(diagnosis_id: int):
                 "detail": "full report not stored for this diagnosis "
                           "(recorded before report persistence was added)"}
     return {"available": True, "id": diagnosis_id, "report": rep}
+
+
+def _resolve_recording_file(name: str) -> Path | None:
+    """Locate a recording by basename when its stored path no longer resolves.
+
+    Legacy rows (and pre-fix uploads) stored a bare filename; this recovers the
+    model card for any reading whose file still lives in a known data root --
+    persisted uploads, the twin folder, the rig incoming folder, or the lab raw
+    tree. Bounded search (a handful of roots), so it stays cheap."""
+    name = Path(name).name
+    flat_roots = ["paths.uploads_dir", "sources.twin.dir",
+                  "sources.nvgate.dir", "paths.incoming_dir"]
+    for key in flat_roots:
+        try:
+            cand = resolve_path(key) / name
+            if cand.exists():
+                return cand
+        except Exception:  # noqa: BLE001 - a missing config key is just skipped
+            continue
+    try:                                  # lab raw tree is nested per session
+        for cand in resolve_path("paths.zht1_raw_dir").rglob(name):
+            return cand
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+@app.get("/diagnoses/{diagnosis_id}/explain")
+def diagnosis_explain(diagnosis_id: int):
+    """Model-vs-physics + XAI for an ALREADY-PROCESSED diagnosis, by re-running
+    build_explain on the recording's file on disk. Lets live readings (twin or
+    rig, whose OROS file persists in the watched folder) show the model card
+    without re-uploading. Returns available=false when the file is gone (e.g. an
+    upload processed to a temp path that was cleaned up)."""
+    from api.report import build_explain
+    s = _store()
+    try:
+        row = s.get_diagnosis(diagnosis_id)
+        if row is None:
+            raise HTTPException(status_code=404,
+                                detail=f"diagnosis {diagnosis_id} not found")
+        rec = s.get_recording(row["recording_id"]) if row.get("recording_id") else None
+    finally:
+        if app.state.store is None:
+            s.close()
+    path = Path(rec["oros_file"]) if rec and rec.get("oros_file") else None
+    if path is not None and not path.exists():
+        path = _resolve_recording_file(path.name)   # recover by basename if moved
+    if path is None or not path.exists():
+        return {"available": False, "id": diagnosis_id,
+                "detail": "recording file is no longer on disk; re-upload to explain"}
+    return {"available": True, "id": diagnosis_id,
+            "explain": build_explain(path, manual_rpm=row.get("shaft_rpm"))}
 
 
 @app.get("/api/bench")

@@ -1,0 +1,234 @@
+\relax 
+\citation{mcfadden1984}
+\citation{randall2011tutorial}
+\citation{cwru}
+\citation{smithrandall2015}
+\citation{zhao2019deep}
+\citation{lei2020review}
+\citation{smithrandall2015}
+\citation{guo2017calibration}
+\@writefile{toc}{\contentsline {section}{\numberline {I}Introduction}{1}{}\protected@file@percent }
+\citation{mcfadden1984}
+\citation{randall2011tutorial}
+\citation{randallbook}
+\citation{ho2000}
+\citation{antoni2006sk}
+\citation{antoni2006skapp}
+\citation{antoni2007kurtogram}
+\citation{randall2011tutorial}
+\citation{bai2018tcn}
+\citation{vaswani2017}
+\citation{zhao2019deep}
+\citation{lei2020review}
+\citation{smithrandall2015}
+\citation{breiman2001}
+\citation{geurts2006}
+\citation{chen2016xgboost}
+\citation{pan2010transfer}
+\citation{khaleghi2013fusion}
+\citation{jacobs1991moe}
+\citation{shazeer2017moe}
+\citation{guo2017calibration}
+\@writefile{toc}{\contentsline {section}{\numberline {II}Related Work}{2}{}\protected@file@percent }
+\newlabel{sec:related}{{II}{2}{}{section.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-A}}Envelope Analysis and Demodulation-Band Selection}{2}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-B}}Learning-Based Diagnosis and Its Evaluation Problem}{2}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-C}}Fusion, Calibration, and Trust}{2}{}\protected@file@percent }
+\citation{zeiler2014}
+\citation{ribeiro2016lime}
+\citation{lundberg2017shap}
+\citation{deyoung2020eraser}
+\citation{lewis2020rag}
+\citation{wang2020minilm}
+\citation{tao2019dt}
+\citation{sawalhi2008sim}
+\citation{mcfadden1984}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-D}}Explainability and Grounded Advice}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-E}}Digital Twins}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {III}System Overview}{3}{}\protected@file@percent }
+\newlabel{sec:overview}{{III}{3}{}{section.3}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces ZHT1 instrumentation and channel routing.}}{3}{}\protected@file@percent }
+\newlabel{tab:channels}{{I}{3}{}{table.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {IV}Test Bench, Data, and Governance Rules}{3}{}\protected@file@percent }
+\newlabel{sec:bench}{{IV}{3}{}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-A}}The ZHT1 Rotor Test Bench}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-B}}Governance Rules}{3}{}\protected@file@percent }
+\newlabel{sec:bench-rules}{{\mbox  {IV-B}}{3}{}{subsection.4.2}{}}
+\citation{cwru}
+\citation{randall2011tutorial}
+\citation{antoni2007kurtogram}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces PRISM{} data flow. A recording (from the rig or the digital twin, indistinguishable downstream) is ingested once and scored by three independent experts; a condition-aware reliability gate fuses their per-class score vectors into one verdict, carrying any expert disagreement (\emph  {dissent}) to the operator. Explanation and advisory layers consume the same diagnosis, and the full report is persisted for drill-down.}}{4}{}\protected@file@percent }
+\newlabel{fig:arch}{{1}{4}{}{figure.1}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces Bearing geometries and fault orders (multiples of shaft speed) for the two machines the system runs on. The ZHT1's near-integer orders motivate the shaft-comb precedence rule of Section~\ref {sec:physics}.}}{4}{}\protected@file@percent }
+\newlabel{tab:geometry}{{II}{4}{}{table.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-C}}Pretraining Corpus and Windowing}{4}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-D}}Labelling the Target Machine}{4}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {V}The Physics Expert}{4}{}\protected@file@percent }
+\newlabel{sec:physics}{{V}{4}{}{section.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-A}}Fault Frequencies and Envelope Matching}{4}{}\protected@file@percent }
+\newlabel{eq:bpfo}{{1}{4}{}{equation.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-B}}Demodulation-Band Selection}{4}{}\protected@file@percent }
+\citation{iso20816}
+\citation{vaswani2017}
+\citation{bai2018tcn}
+\citation{pan2010transfer}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Envelope spectra produced by the production pipeline for a healthy and an outer-race-faulted signal at the same speed (2002\,r/min; signals from the digital twin of Section~\ref {sec:twin}). The fault raises a harmonic comb at BPFO ($101.9$\,Hz) and its multiples (dashed); the healthy envelope is flat. This comb-versus-flat contrast, gated by prominence and modulation depth, is the physics expert's entire case.}}{5}{}\protected@file@percent }
+\newlabel{fig:envcompare}{{2}{5}{}{figure.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-C}}Confirmation Gates}{5}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-D}}Scores and Severity}{5}{}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {III}{\ignorespaces Model and training configuration (frozen after benchmarking).}}{5}{}\protected@file@percent }
+\newlabel{tab:hyper}{{III}{5}{}{table.3}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {VI}The Learned Expert}{5}{}\protected@file@percent }
+\newlabel{sec:model}{{VI}{5}{}{section.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-A}}Architecture and Multi-Task Heads}{5}{}\protected@file@percent }
+\newlabel{eq:loss}{{6}{5}{}{equation.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-B}}Two-Stage Transfer}{5}{}\protected@file@percent }
+\citation{smithrandall2015}
+\citation{antoni2006sk}
+\citation{huang1998}
+\citation{wu2009eemd}
+\newlabel{eq:entropy}{{7}{6}{}{equation.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-C}}Validation Protocol}{6}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {VII}The DSP Expert}{6}{}\protected@file@percent }
+\newlabel{sec:dsp}{{VII}{6}{}{section.7}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {VII-}1}Spectral-Kurtosis Impulsiveness}{6}{}\protected@file@percent }
+\newlabel{eq:sk}{{8}{6}{}{equation.8}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {VII-}2}Envelope Comb Energy}{6}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {VII-}3}Cepstral Rahmonics}{6}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {VII-}4}Time-Domain Impulsiveness}{6}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Spectral kurtosis $K(f)$ (Eq.~\ref {eq:sk}) computed by the production code for a healthy and an outer-race-faulted signal at the same speed. The fault raises the impact-excited resonance region far above the impulsiveness threshold ($K{=}1$, dotted); the healthy signal never crosses it. The DSP expert gates all envelope-comb evidence on this contrast.}}{6}{}\protected@file@percent }
+\newlabel{fig:sk}{{3}{6}{}{figure.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces EEMD decomposition (production code, 24 ensembles) of a faulted signal segment. The impact train collapses into the first, highest-kurtosis IMF (highlighted)---an adaptive, band-selection-free confirmation of the fault carrier that the analyst can compare against the kurtogram's choice.}}{6}{}\protected@file@percent }
+\newlabel{fig:eemd}{{4}{6}{}{figure.4}{}}
+\citation{zeiler2014}
+\citation{lundberg2017shap}
+\@writefile{lot}{\contentsline {table}{\numberline {IV}{\ignorespaces Reliability features consumed by the gate (all scaled to $[0,1]$).}}{7}{}\protected@file@percent }
+\newlabel{tab:relfeats}{{IV}{7}{}{table.4}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {VIII}Reliability-Gated Fusion}{7}{}\protected@file@percent }
+\newlabel{sec:fusion}{{VIII}{7}{}{section.8}{}}
+\newlabel{eq:fuse}{{9}{7}{}{equation.9}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VIII-A}}Reliability Features}{7}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VIII-B}}Analytic Gate}{7}{}\protected@file@percent }
+\newlabel{eq:gate}{{10}{7}{}{equation.10}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Response of the analytic gate (Eq.~\ref {eq:gate}): each expert's fused weight as its own reliability sweeps 0\,$\rightarrow $\,1 with the other two experts held at $r{=}0.5$ (dotted lines mark base trusts). The gate moves weight smoothly---up to $\pm 50\%$ of base---and a well-placed model or DSP expert can overtake physics, which holds the highest base trust but no veto.}}{7}{}\protected@file@percent }
+\newlabel{fig:gate}{{5}{7}{}{figure.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VIII-C}}Learned Gate}{7}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VIII-D}}Dissent}{7}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {IX}The Explanation Layer}{7}{}\protected@file@percent }
+\newlabel{sec:xai}{{IX}{7}{}{section.9}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IX-A}}Attribution Methods}{7}{}\protected@file@percent }
+\citation{deyoung2020eraser}
+\citation{wang2020minilm}
+\citation{lewis2020rag}
+\citation{mcfadden1984}
+\citation{sawalhi2008sim}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IX-B}}Faithfulness Metrics}{8}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IX-C}}Closing the Loop Against Physics}{8}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {X}The Advisory Layer}{8}{}\protected@file@percent }
+\newlabel{sec:rag}{{X}{8}{}{section.10}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Digital-twin outer-race injection at 2002\,r/min, processed by the production pipeline. (a)~Raw accelerometer waveform: impacts arrive at the theoretical BPFO period (dotted). (b)~Hilbert-envelope spectrum: the harmonic comb lands on the geometry-derived BPFO lines (dashed, $101.9$\,Hz spacing), with no energy at the shaft line. Ground truth is independent of detection: the twin injects physics, and the unmodified diagnosis must recover it.}}{8}{}\protected@file@percent }
+\newlabel{fig:twinsignal}{{6}{8}{}{figure.6}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {V}{\ignorespaces Twin severity and load parameterization (accelerometer impact amplitude; velocity RMS targeting the ISO zone; load multiplier on both).}}{8}{}\protected@file@percent }
+\newlabel{tab:twin}{{V}{8}{}{table.5}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {XI}The Digital Twin and Synthetic-Data Governance}{8}{}\protected@file@percent }
+\newlabel{sec:twin}{{XI}{8}{}{section.11}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {XI-A}}Signal Model}{8}{}\protected@file@percent }
+\newlabel{eq:twin}{{13}{8}{}{equation.13}{}}
+\citation{paszke2019}
+\citation{pedregosa2011}
+\citation{breiman2001}
+\citation{geurts2006}
+\citation{chen2016xgboost}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {XI-B}}Byte-Faithful Emission}{9}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {XI-C}}Closure Tests and the Training Guard}{9}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {XII}Implementation}{9}{}\protected@file@percent }
+\newlabel{sec:impl}{{XII}{9}{}{section.12}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {XII-A}}Service and Live Path}{9}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {XII-B}}Persistence and Configuration}{9}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {XII-C}}Front End}{9}{}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {VI}{\ignorespaces Front-end measurements (website benchmark).}}{9}{}\protected@file@percent }
+\newlabel{tab:website}{{VI}{9}{}{table.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {XII-D}}Testing and Reproducibility}{9}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {XIII}Experimental Results}{9}{}\protected@file@percent }
+\newlabel{sec:results}{{XIII}{9}{}{section.13}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {XIII-A}}Model Benchmark Under Leave-One-Load-Out Validation}{9}{}\protected@file@percent }
+\newlabel{sec:results-model}{{\mbox  {XIII-A}}{9}{}{subsection.13.1}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {VII}{\ignorespaces CWRU leave-one-load-out benchmark, all twelve models (predictions pooled over held-out folds; macro-F1 fold-to-fold standard deviation in the last column). Deep models use raw waveforms; classical models use 37 hand-crafted features from the same windows. Best value per column in bold.}}{10}{}\protected@file@percent }
+\newlabel{tab:bench}{{VII}{10}{}{table.7}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Headline metrics across the benchmarked field (benchmark suite output). The top tier---the two raw-waveform deep models and the tree ensembles---is separated by less than one fold's standard deviation on accuracy and macro-F1; the differentiators are calibration (Fig.~\ref {fig:calib}) and the balanced metric.}}{10}{}\protected@file@percent }
+\newlabel{fig:bars}{{7}{10}{}{figure.7}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {VIII}{\ignorespaces Per-class F1 (pooled over held-out folds). The deep raw-waveform models dominate the classes whose windows are plentiful and never mistake a fault for health ($\text  {normal F1}=1.0$); the tree ensembles trade normal precision for outer-race/ball recall---complementary error structures that the fused system does not have to choose between.}}{11}{}\protected@file@percent }
+\newlabel{tab:perclass}{{VIII}{11}{}{table.8}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Calibration across the field. The transformer's log-loss (0.135) is the lowest of all twelve models---roughly 23\% below the best tree ensemble (0.175) and 40\% below CNN-1D (0.220)---which is the property the reliability gate consumes.}}{11}{}\protected@file@percent }
+\newlabel{fig:calib}{{8}{11}{}{figure.8}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces Per-fold macro-F1 for the leading models. Fold-to-fold spread ($\sigma \approx 0.06$--$0.07$ for the leaders) exceeds the gaps between them: the honest conclusion is a statistical tie on accuracy-type metrics, broken by calibration.}}{11}{}\protected@file@percent }
+\newlabel{fig:folds}{{9}{11}{}{figure.9}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {IX}{\ignorespaces Transformer pooled confusion matrix (rows: truth; columns: prediction).}}{11}{}\protected@file@percent }
+\newlabel{tab:tconf}{{IX}{11}{}{table.9}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {XIII-B}}Transfer to the Test Bench}{11}{}\protected@file@percent }
+\newlabel{sec:results-transfer}{{\mbox  {XIII-B}}{11}{}{subsection.13.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {XIII-C}}The Physics Expert as a Standalone Classifier}{11}{}\protected@file@percent }
+\newlabel{sec:results-physics}{{\mbox  {XIII-C}}{11}{}{subsection.13.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {10}{\ignorespaces Pooled confusion matrices for the leading models (benchmark suite output). Deep-model confusion concentrates between the two rolling-element classes (outer race vs.\ ball); no deep model ever labels a faulted window healthy.}}{12}{}\protected@file@percent }
+\newlabel{fig:confusions}{{10}{12}{}{figure.10}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {X}{\ignorespaces Physics expert standalone on 40 labelled CWRU recordings.}}{12}{}\protected@file@percent }
+\newlabel{tab:physics}{{X}{12}{}{table.10}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {XIII-D}}Explanation Faithfulness and the Value of Dissent}{12}{}\protected@file@percent }
+\newlabel{sec:results-xai}{{\mbox  {XIII-D}}{12}{}{subsection.13.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {11}{\ignorespaces Physics-expert confusion matrix on 40 CWRU recordings (benchmark suite output). Every error is an abstention---a fault read as ``normal''---never a cross-family confusion or a healthy false alarm; ball faults are the systematic blind spot.}}{12}{}\protected@file@percent }
+\newlabel{fig:physconf}{{11}{12}{}{figure.11}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {12}{\ignorespaces Physics-expert detection and localization (benchmark suite output): perfect specificity, 0.50 sensitivity, and $\sim $1.4-Hz fault-frequency localization---the profile of a trustworthy but conservative anchor.}}{12}{}\protected@file@percent }
+\newlabel{fig:physdet}{{12}{12}{}{figure.12}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {XI}{\ignorespaces Attribution faithfulness on 11 CWRU recordings (occlusion, 64 bands, top-$k{=}6$).}}{13}{}\protected@file@percent }
+\newlabel{tab:xai}{{XI}{13}{}{table.11}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {13}{\ignorespaces Explanation-quality metrics (benchmark suite output): faithfulness (comprehensiveness high, sufficiency low, ordered deletion far below random), stability, and sparsity together justify showing the attribution to an operator.}}{13}{}\protected@file@percent }
+\newlabel{fig:xaifig}{{13}{13}{}{figure.13}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {XII}{\ignorespaces Advisory layer: retrieval and grounding on a 24-question gold set over 28 documents / 242 chunks (MiniLM, 384-d).}}{13}{}\protected@file@percent }
+\newlabel{tab:rag}{{XII}{13}{}{table.12}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {XIII-E}}Advisory Retrieval Quality}{13}{}\protected@file@percent }
+\newlabel{sec:results-rag}{{\mbox  {XIII-E}}{13}{}{subsection.13.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {XIII-F}}Twin Closure and Runtime}{13}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {14}{\ignorespaces Advisory retrieval and grounding metrics (benchmark suite output).}}{13}{}\protected@file@percent }
+\newlabel{fig:ragfig}{{14}{13}{}{figure.14}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {XIV}Discussion and Limitations}{13}{}\protected@file@percent }
+\newlabel{sec:discussion}{{XIV}{13}{}{section.14}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {XIV-A}}Threats to Validity}{13}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {XIV-B}}Lessons}{13}{}\protected@file@percent }
+\bibcite{mcfadden1984}{1}
+\bibcite{randall2011tutorial}{2}
+\bibcite{randallbook}{3}
+\bibcite{ho2000}{4}
+\bibcite{antoni2006sk}{5}
+\bibcite{antoni2006skapp}{6}
+\bibcite{antoni2007kurtogram}{7}
+\bibcite{cwru}{8}
+\bibcite{smithrandall2015}{9}
+\bibcite{lei2020review}{10}
+\bibcite{zhao2019deep}{11}
+\bibcite{vaswani2017}{12}
+\bibcite{bai2018tcn}{13}
+\bibcite{pan2010transfer}{14}
+\bibcite{jacobs1991moe}{15}
+\bibcite{shazeer2017moe}{16}
+\bibcite{khaleghi2013fusion}{17}
+\bibcite{guo2017calibration}{18}
+\bibcite{zeiler2014}{19}
+\bibcite{ribeiro2016lime}{20}
+\bibcite{lundberg2017shap}{21}
+\bibcite{deyoung2020eraser}{22}
+\bibcite{lewis2020rag}{23}
+\bibcite{wang2020minilm}{24}
+\bibcite{iso20816}{25}
+\bibcite{huang1998}{26}
+\bibcite{wu2009eemd}{27}
+\bibcite{tao2019dt}{28}
+\bibcite{sawalhi2008sim}{29}
+\bibcite{breiman2001}{30}
+\bibcite{geurts2006}{31}
+\bibcite{chen2016xgboost}{32}
+\bibcite{pedregosa2011}{33}
+\bibcite{paszke2019}{34}
+\@writefile{toc}{\contentsline {section}{\numberline {XV}Conclusion}{14}{}\protected@file@percent }
+\newlabel{sec:conclusion}{{XV}{14}{}{section.15}{}}
+\@writefile{toc}{\contentsline {section}{References}{14}{}\protected@file@percent }
+\gdef \@abspage@last{15}

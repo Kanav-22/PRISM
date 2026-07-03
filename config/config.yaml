@@ -22,6 +22,9 @@ paths:
   cwru_dir:           data/cwru            # CWRU 48 kHz drive-end (pretraining)
   zht1_raw_dir:       data/zht1_raw        # raw OROS .txt, organized per session
   zht1_processed_dir: data/zht1_processed  # windowed + labelled arrays (.npy)
+  uploads_dir:        data/uploads         # web-uploaded OROS .txt kept on disk so the
+                                           # model card (/diagnoses/{id}/explain) can
+                                           # re-run later (not a throwaway temp file)
   manifest_csv:       data/manifest.csv    # DoE manifest: one row per recording
   models_dir:         model/saved          # trained weights (filesystem)
   logs_dir:           logs
@@ -44,6 +47,22 @@ sources:
   active: nvgate
   nvgate: {dir: data/zht1_incoming}    # real rig: NVGate export / bridge drop
   twin:   {dir: data/twin_incoming}    # digital twin: OROS .txt emitted by the twin device
+
+# -----------------------------------------------------------------------------
+# DIGITAL TWIN (Phase G) - the synthetic source that writes OROS .txt into
+# sources.twin.dir on a cadence, started from the website. DEMO/VALIDATION ONLY:
+# synthetic data must never enter model training (model.datamodule refuses it).
+# fs/geometry/rpm are read from source:/bearing:/shaft: - not duplicated here.
+# -----------------------------------------------------------------------------
+twin:
+  interval_seconds: 300          # emit cadence once started (5 min)
+  duration_seconds: 3            # length of each synthetic recording (s)
+  default_condition: normal      # normal | outer_race | inner_race | ball_fault
+  default_severity: warning      # healthy | warning | critical (acc SNR + ISO zone)
+  default_load: none             # none | light | heavy (scales overall vibration + ISO)
+  conditions: [normal, outer_race, inner_race, ball_fault]
+  loads: [none, light, heavy]
+  waveform_preview_points: 2000  # decimated raw-waveform sample count sent to the UI
 
 # -----------------------------------------------------------------------------
 # SOURCE / DAQ - the ZHT1 OROS export (ingestion reads fs FROM THE FILE; these
@@ -212,6 +231,15 @@ physics:
     nperseg: 256              # STFT segment length (resolution = fs / nperseg)
     noverlap_frac: 0.5        # STFT overlap fraction
     threshold: 1.0            # SK above this -> impulsive band (Gaussian noise ~ 0)
+  emd:                        # Empirical Mode Decomposition / Ensemble EMD (IMFs)
+    segment: 4096             # samples analysed (a window at full fs preserves the
+                              # high-frequency impact content EMD must isolate)
+    max_imfs: 6               # stop after this many intrinsic mode functions
+    max_sift: 10              # max sifting iterations per IMF (Huang stopping)
+    sd_thresh: 0.2            # normalised SD sift-stop criterion (Huang 1998)
+    ensembles: 24             # EEMD noise realisations averaged (mode-mixing fix)
+    noise_std: 0.2            # added white-noise std as a fraction of signal std
+    display_imfs: 5           # IMFs drawn in the Workbench panel (high-freq first)
   # Orbit/centerline heuristics (dis1/dis2). Provisional Phase-1 thresholds,
   # to be tuned with real fault data. (Single source of truth - no magic numbers.)
   orbit:
@@ -395,6 +423,13 @@ api:
                                 # ARCHIVED -- no longer served (source kept on disk).
                                 # /landing (legacy marketing) unaffected. Set false to
                                 # serve the React console at / and /console again.
+  web_charts:                   # Workbench chart display windows (zoom + raw trace).
+    spectrum_fmax_hz: 1000      # FFT x-axis cap (was 2000; shaft+bearing lines live
+                                # below ~600 Hz at rig speeds, so 2 kHz read too wide)
+    envelope_fmax_hz: 500       # Hilbert-envelope x-axis cap (bearing modulation
+                                # sidebands + harmonics sit below ~500 Hz)
+    waveform_cycles: 8          # raw time trace window length, in shaft revolutions
+    waveform_points: 1200       # raw time trace downsample target (browser-small)
 
 # -----------------------------------------------------------------------------
 # XAI (Phase 4) - attribution + physics-agreement parameters.

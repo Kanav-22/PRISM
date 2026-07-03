@@ -370,9 +370,55 @@
     }, { data: data });
   }
 
+  /* ====================================================================== */
+  /* IMF STACK -- EMD/EEMD intrinsic mode functions, one trace per lane.     */
+  /* data:{ t:[ms], imfs:[{label,y:[],selected,freq_hz,kurtosis}] }          */
+  /* The selected (most-impulsive) IMF is accented; others dimmed.           */
+  /* ====================================================================== */
+  function imfStack(canvas, data, opts) {
+    opts = opts || {};
+    return make(canvas, function (g, st) {
+      var d = st.data, ctx = g.ctx;
+      var imfs = (d && d.imfs) || [];
+      if (!imfs.length) return;
+      var fr = frame(g, { l: 48, r: 46, t: 8, b: 18 }, 0, 0);
+      var laneH = fr.ih / imfs.length;
+      var accent = css(opts.accent || "--ion"), dim = css("--trace");
+      ctx.font = "10px " + css("--font-mono", "monospace");
+      imfs.forEach(function (imf, li) {
+        var y = imf.y || [], n = y.length;
+        var yc = fr.y0 + laneH * (li + 0.5), half = laneH * 0.42;
+        var amax = 0, k; for (k = 0; k < n; k++) { var a = Math.abs(y[k]); if (a > amax) amax = a; }
+        amax = amax || 1;
+        function Y(v) { return yc - (v / amax) * half; }
+        if (imf.selected) { ctx.fillStyle = "rgba(111,217,255,.07)";
+          ctx.fillRect(fr.x0, fr.y0 + laneH * li, fr.iw, laneH); }
+        ctx.strokeStyle = css("--grid", "rgba(120,200,165,.05)"); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(fr.x0, yc); ctx.lineTo(fr.x0 + fr.iw, yc); ctx.stroke();
+        var col = imf.selected ? accent : dim;
+        ctx.globalAlpha = imf.selected ? 1 : 0.5;
+        glowStroke(ctx, col, imf.selected ? 1.4 : 1.0, imf.selected ? 7 : 0);
+        ctx.beginPath();
+        for (var i = 0; i < n; i++) { var px = fr.x0 + fr.iw * (n > 1 ? i / (n - 1) : 0), py = Y(y[i]);
+          i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py); }
+        ctx.stroke(); noShadow(ctx); ctx.globalAlpha = 1;
+        ctx.fillStyle = imf.selected ? accent : css("--ink-dim");
+        ctx.textAlign = "right"; ctx.textBaseline = "middle";
+        ctx.fillText(imf.label || ("IMF" + (li + 1)), fr.x0 - 6, yc);
+        ctx.fillStyle = css("--muted"); ctx.textAlign = "left";
+        var fh = imf.freq_hz;
+        var lbl = fh == null ? "" : (fh >= 1000 ? (fh / 1000).toFixed(1) + "k" : Math.round(fh)) + "Hz";
+        ctx.fillText(lbl, fr.x0 + fr.iw + 6, yc);
+      });
+      ctx.fillStyle = css("--muted"); ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillText("time (ms)", fr.x0 + fr.iw / 2, fr.y0 + fr.ih + 4);
+    }, { data: data });
+  }
+
   window.PrismCharts = {
     css: css, waveform: waveform, spectrum: spectrum, orbit: orbit,
     spectrogram: spectrogram, curve: curve, bars: bars, isoGauge: isoGauge,
+    imfStack: imfStack,
     FAULT_COLORS: FAULT_COLORS, REDUCE: REDUCE
   };
 })();

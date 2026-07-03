@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>PRISM — BEST Internship Poster 2026 (A3)</title>
+<style>
+  @page { size: A3 landscape; margin: 0; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  :root{
+    --blue:#1f4e9b;          /* BEST header blue        */
+    --blue-d:#163b78;
+    --ink:#1d2733;
+    --ink-soft:#46505b;
+    --muted:#6b7480;
+    --paper:#ffffff;
+    --wash:#f4f6fa;
+    --card:#ffffff;
+    --amber:#b5812f;
+    --teal:#2a7d8c;
+    --green:#2f8f5b;
+    --red:#b1342a;
+    --line:#d9dee6;
+    --line-2:#c4ccd6;
+    --baj:#1456a0;           /* bajaj blue              */
+  }
+
+  html,body{ background:#b8bdc6; }
+  body{
+    font-family:"Segoe UI", Arial, Helvetica, sans-serif;
+    color:var(--ink);
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;
+    display:flex; justify-content:center; padding:18px;
+  }
+
+  .poster{
+    width:419mm; height:296mm;
+    background:var(--paper);
+    border:2.2mm solid var(--blue);
+    padding:6mm 7mm 6mm;
+    display:flex; flex-direction:column;
+    gap:4.2mm; overflow:hidden; position:relative;
+  }
+
+  @media print{
+    html,body{ background:#fff; }
+    body{ padding:0; }
+  }
+
+  /* ============ HEADER ============ */
+  .head{ display:flex; align-items:center; gap:5mm; }
+  .head .titlebar{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .pill{
+    background:linear-gradient(180deg,var(--blue) 0%,var(--blue-d) 100%);
+    color:#fff; font-weight:800; font-size:36pt; letter-spacing:.4px;
+    padding:2.6mm 22mm; border-radius:3.4mm; line-height:1;
+    box-shadow:0 .7mm 2mm rgba(22,59,120,.30);
+    font-family:"Georgia","Times New Roman",serif;
+  }
+  .subhead{ font-weight:800; font-size:19.5pt; color:var(--ink); margin-top:2.6mm;
+            font-family:"Georgia","Times New Roman",serif; }
+
+  .logos{ display:flex; align-items:center; gap:5mm; border:.6mm solid var(--line-2);
+          border-radius:2mm; padding:2.4mm 5.5mm; flex:none; }
+  .lg{ display:flex; flex-direction:column; align-items:center; line-height:1; }
+  .bajaj{ display:flex; align-items:center; gap:3mm; }
+  .bajaj .mark{ background:var(--baj); color:#fff; font-weight:900; font-size:13pt;
+                padding:2.2mm 3mm; border-radius:1.1mm; letter-spacing:.4px; position:relative; }
+  .bajaj .mark::before{ content:"\27A4"; margin-right:1.4mm; }
+  .bajaj .best{ line-height:1.04; }
+  .bajaj .best .b1{ color:var(--baj); font-weight:900; font-size:16pt; letter-spacing:.6px; }
+  .bajaj .best .b2{ color:var(--baj); font-weight:700; font-size:6.6pt; letter-spacing:.4px; display:block; }
+  .vline{ width:.55mm; height:15mm; background:var(--line-2); }
+  .ti{ text-align:center; }
+  .ti .mk{ color:var(--red); font-weight:900; font-size:24pt; font-family:"Georgia",serif; line-height:.8; }
+  .ti .s1{ color:#7a1417; font-weight:800; font-size:7.6pt; letter-spacing:.5px; margin-top:.9mm; }
+  .ti .s2{ color:var(--muted); font-size:5.2pt; letter-spacing:.4px; }
+
+  /* ============ BODY GRID ============ */
+  .body{ flex:1; display:grid; grid-template-columns:repeat(4,1fr); grid-template-rows:1fr 1fr auto;
+         gap:3.4mm; min-height:0; }
+  .card{ background:var(--card); border:.55mm solid var(--line); border-radius:2.2mm;
+         border-top:1.4mm solid var(--blue); padding:3.2mm 3.6mm; display:flex; flex-direction:column;
+         overflow:hidden; }
+  .card.wide{ grid-column:span 2; }
+  .card.full{ grid-column:span 4; }
+  .card h3{ font-size:13.5pt; font-weight:800; color:var(--blue-d); letter-spacing:.2px;
+            margin-bottom:2mm; text-transform:uppercase; display:flex; align-items:center; gap:2.2mm; }
+  .card h3 .n{ background:var(--blue); color:#fff; font-size:9.2pt; font-weight:800;
+               border-radius:50%; width:6.8mm; height:6.8mm; display:flex; align-items:center;
+               justify-content:center; flex:none; }
+  .card p{ font-size:11pt; line-height:1.36; color:var(--ink-soft); }
+  .card ul{ list-style:none; }
+  .card li{ font-size:11pt; line-height:1.34; color:var(--ink-soft); position:relative;
+            padding-left:3.6mm; margin-bottom:1.2mm; }
+  .card li::before{ content:""; position:absolute; left:0; top:2mm; width:1.5mm; height:1.5mm;
+                    background:var(--amber); border-radius:50%; }
+  .card li b, .card p b{ color:var(--ink); font-weight:700; }
+  .lbl{ font-weight:800; color:var(--ink); }
+
+  /* stat tiles */
+  .stats{ display:flex; gap:3mm; margin-top:auto; padding-top:2.4mm; }
+  .stat{ flex:1; text-align:center; background:var(--wash); border-radius:1.6mm; padding:2mm .7mm; }
+  .stat .v{ font-size:17pt; font-weight:900; color:var(--amber); line-height:1; }
+  .stat .k{ font-size:7.6pt; color:var(--muted); margin-top:1mm; letter-spacing:.3px; }
+
+  /* methodology flow */
+  .flow{ display:flex; flex-direction:column; gap:1.3mm; }
+  .step{ background:var(--wash); border-left:1.1mm solid var(--teal); border-radius:1.1mm;
+         padding:1.3mm 2.2mm; font-size:10.2pt; line-height:1.24; color:var(--ink-soft); }
+  .step b{ color:var(--ink); }
+  .branch{ display:flex; gap:2mm; }
+  .branch .step{ flex:1; border-left-color:var(--amber); }
+
+  .formula{ font-family:"Georgia",serif; font-size:10pt; color:var(--ink); background:var(--wash);
+            border-radius:1.4mm; padding:1.5mm 2.2mm; margin-top:1.5mm; line-height:1.55; }
+  .refrow{ display:flex; flex-wrap:wrap; column-gap:7mm; row-gap:.9mm; }
+  .refrow span{ font-size:10pt; color:var(--ink-soft); position:relative; padding-left:3.4mm; }
+  .refrow span::before{ content:""; position:absolute; left:0; top:2mm; width:1.5mm; height:1.5mm;
+                        background:var(--amber); border-radius:50%; }
+
+  /* weight bar */
+  .weights{ margin-top:1.8mm; }
+  .wbar{ display:flex; height:6.6mm; border-radius:1.4mm; overflow:hidden; border:.4mm solid var(--line); }
+  .wbar span{ display:flex; align-items:center; justify-content:center; color:#fff; font-size:8.4pt; font-weight:800; }
+  .wb-ml{ background:var(--blue); }
+  .wb-ph{ background:var(--amber); }
+  .wb-sp{ background:var(--teal); }
+  .wkey{ display:flex; gap:3.6mm; margin-top:1.3mm; font-size:8.2pt; color:var(--muted); }
+  .wkey i{ width:2.5mm; height:2.5mm; border-radius:.4mm; display:inline-block; margin-right:1.1mm; vertical-align:middle; }
+
+  /* ============ FOOTER ============ */
+  .foot{ display:flex; align-items:stretch; gap:7mm; height:42mm; flex:none; }
+  .titleblk{ flex:1; display:flex; flex-direction:column; justify-content:center; }
+  .titleblk .ttl{ font-size:47pt; font-weight:900; color:var(--ink); line-height:.96; letter-spacing:-.6px;
+                  font-family:"Georgia","Times New Roman",serif; }
+  .titleblk .ttl .sub{ display:block; font-size:19.5pt; font-weight:700; color:var(--blue-d); margin-top:2mm;
+                       letter-spacing:0; font-family:"Segoe UI",Arial,sans-serif; }
+  .titleblk .guide{ font-size:10.4pt; color:var(--muted); margin-top:3mm; line-height:1.4; }
+  .titleblk .guide b{ color:var(--ink-soft); }
+
+  .vert{ width:167mm; flex:none; display:flex; flex-direction:column; border:.6mm solid var(--blue);
+         border-radius:2mm; overflow:hidden; align-self:flex-end; }
+  .vert .vh{ background:linear-gradient(180deg,var(--blue) 0%,var(--blue-d) 100%); color:#fff;
+             font-weight:800; font-size:19.5pt; text-align:center; padding:2.6mm; letter-spacing:.3px;
+             font-family:"Georgia",serif; }
+  .vgrid{ display:grid; grid-template-columns:1fr 1fr; }
+  .vcell{ padding:2.8mm 4.2mm; font-size:12pt; color:var(--ink); border-top:.4mm solid var(--line);
+          border-right:.4mm solid var(--line); }
+  .vcell:nth-child(2n){ border-right:none; }
+  .vcell .nm{ font-weight:800; }
+  .vcell .rl{ color:var(--muted); font-size:10.4pt; }
+</style>
+</head>
+<body>
+  <div class="poster">
+
+    <!-- HEADER : pill+subtitle LEFT/CENTER, logo box RIGHT (matches template) -->
+    <div class="head">
+      <div class="titlebar">
+        <div class="pill">BEST Internship Project &mdash;2026</div>
+        <div class="subhead">Bajaj Engineering Skills Training Centre</div>
+      </div>
+      <div class="logos">
+        <div class="bajaj">
+          <div class="mark">BAJAJ</div>
+          <div class="best">
+            <span class="b1">BEST</span>
+            <span class="b2">BAJAJ ENGINEERING<br>SKILLS TRAINING</span>
+          </div>
+        </div>
+        <div class="vline"></div>
+        <div class="lg ti">
+          <div class="mk">ti</div>
+          <div class="s1">THAPAR INSTITUTE</div>
+          <div class="s2">OF ENGINEERING &amp; TECHNOLOGY</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BODY -->
+    <div class="body">
+
+      <!-- 1 Introduction -->
+      <div class="card">
+        <h3><span class="n">1</span>Introduction &amp; Objective</h3>
+        <ul>
+          <li>Rolling-element bearings carry the shaft in almost every rotating machine; a worn bearing vibrates with a <b>characteristic fingerprint</b> long before it fails.</li>
+          <li>Repair-after-failure is costly; fixed-schedule servicing scraps good parts. <b>Predictive maintenance</b> reads real condition and warns early.</li>
+          <li><b>Objective:</b> a trustworthy, explainable, deployable bearing-fault diagnosis system for the ZHT1 rotor rig.</li>
+        </ul>
+      </div>
+
+      <!-- 2 Methodology -->
+      <div class="card">
+        <h3><span class="n">2</span>Methodology</h3>
+        <div class="flow">
+          <div class="step"><b>Acquire</b> vibration (OROS DAQ / NVGate) &rarr; validate &amp; preprocess signal</div>
+          <div class="branch">
+            <div class="step"><b>ML</b> inference</div>
+            <div class="step"><b>Physics</b> check</div>
+            <div class="step"><b>DSP</b> evidence</div>
+          </div>
+          <div class="step"><b>Fusion gate</b> &mdash; weighted combine of the 3 experts</div>
+          <div class="step">Confidence high? &rarr; <b>publish</b> diagnosis, else flag for review</div>
+          <div class="step">Dashboard output + <b>RAG advisory</b></div>
+        </div>
+      </div>
+
+      <!-- 3 Features / Key Parameters -->
+      <div class="card">
+        <h3><span class="n">3</span>Features &amp; Key Parameters</h3>
+        <ul>
+          <li><span class="lbl">Bearing</span> SKF 6203 &nbsp;&middot;&nbsp; <span class="lbl">Motor</span> DC</li>
+          <li><span class="lbl">Speed</span> 300&ndash;3000 RPM &nbsp;&middot;&nbsp; <span class="lbl">Loads</span> No / Single / Double</li>
+          <li><span class="lbl">DAQ</span> NVGate &nbsp;&middot;&nbsp; 4 fault classes</li>
+          <li>Three CO-EQUAL experts &rarr; one fused verdict; disagreement is always surfaced.</li>
+        </ul>
+        <div class="stats">
+          <div class="stat"><div class="v">4</div><div class="k">FAULT CLASSES</div></div>
+          <div class="stat"><div class="v">3</div><div class="k">DATA SOURCES</div></div>
+          <div class="stat"><div class="v">1</div><div class="k">WEB PLATFORM</div></div>
+        </div>
+      </div>
+
+      <!-- 4 Must / May / Constraints -->
+      <div class="card">
+        <h3><span class="n">4</span>Constraints &amp; Must / May Haves</h3>
+        <ul>
+          <li><b>Must:</b> 3-expert agreement before a call; physics-grounded &amp; explainable; browser-deployable, no install; NVGate-ready.</li>
+          <li><b>May:</b> live monitoring, IIoT integration, edge AI, RUL prediction.</li>
+          <li><b>Constraint:</b> rig produces only outer-race faults &rarr; CWRU dataset + Simulink twin supply fault diversity.</li>
+          <li>Single config = one source of truth; offline / ASCII-safe.</li>
+        </ul>
+      </div>
+
+      <!-- 5 Engineering Analysis (WIDE) -->
+      <div class="card wide">
+        <h3><span class="n">5</span>Engineering Analysis &amp; Design Concept</h3>
+        <ul>
+          <li><b>Physics:</b> characteristic fault frequencies from bearing geometry &amp; shaft speed, matched in the envelope spectrum.</li>
+          <li><b>ML:</b> Transformer encoder (self-attention, automatic feature extraction) chosen over CNN-1D, TCN, Random Forest, XGBoost by lowest log-loss.</li>
+          <li><b>Signal processing:</b> EMD / EEMD / VMD, WPT, CWT, spectral kurtosis, envelope spectrum.</li>
+          <li><b>Digital twin:</b> Simulink injects faults &amp; severities; 3D model visualises the shaft-bearing and supplies cases the rig can't make.</li>
+          <li><b>XAI + RAG:</b> occlusion/SHAP show the model attends the 2&ndash;5 kHz impact-resonance band (physically correct); advisor cites grounded sources.</li>
+        </ul>
+        <div class="formula">BPFO = (Nb/2)&middot;S&middot;(1 &minus; (Bd/Pd)cos&theta;) &nbsp;|&nbsp; BPFI = (Nb/2)&middot;S&middot;(1 + (Bd/Pd)cos&theta;) &nbsp;|&nbsp; FTF = (S/2)&middot;(1 &minus; (Bd/Pd)cos&theta;) &nbsp;|&nbsp; BSF = (Pd/2Bd)&middot;S&middot;[1 &minus; ((Bd/Pd)cos&theta;)&sup2;]</div>
+        <div class="weights">
+          <div class="wbar"><span class="wb-ml" style="width:40%">ML 40%</span><span class="wb-ph" style="width:35%">Physics 35%</span><span class="wb-sp" style="width:25%">SP 25%</span></div>
+          <div class="wkey">
+            <span><i style="background:var(--blue)"></i>Transformer encoder</span>
+            <span><i style="background:var(--amber)"></i>Physics-based diagnostics</span>
+            <span><i style="background:var(--teal)"></i>Signal-processing analysis</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6 Results -->
+      <div class="card">
+        <h3><span class="n">6</span>Results &amp; Outcomes</h3>
+        <ul>
+          <li><b>Transformer:</b> 94.4% acc &middot; macro-F1 0.954 &middot; ROC-AUC 0.995 &middot; log-loss <b>0.135</b> (best calibrated).</li>
+          <li><b>XAI:</b> comprehensiveness 0.84; attention aligned to the physics fault band.</li>
+          <li><b>RAG:</b> hit-rate@4 0.92 &middot; citation coverage 1.00 &middot; 0 hallucinated sources.</li>
+          <li>Live web platform deployed; fused verdicts with surfaced dissent.</li>
+        </ul>
+        <div class="stats">
+          <div class="stat"><div class="v">94.4%</div><div class="k">ACCURACY</div></div>
+          <div class="stat"><div class="v">0.135</div><div class="k">LOG-LOSS</div></div>
+          <div class="stat"><div class="v">1.00</div><div class="k">CITATIONS</div></div>
+        </div>
+      </div>
+
+      <!-- 7 Conclusions -->
+      <div class="card">
+        <h3><span class="n">7</span>Conclusions</h3>
+        <ul>
+          <li>PRISM unifies signal processing, AI, physics validation and a digital twin into one predictive-maintenance framework.</li>
+          <li>Three co-equal experts + a fusion gate make the diagnosis <b>trustworthy, explainable and robust</b>; disagreement is never hidden.</li>
+          <li><b>Future:</b> real-time monitoring, IIoT integration, edge-AI deployment, Remaining Useful Life (RUL) prediction.</li>
+        </ul>
+      </div>
+
+      <!-- 8 References -->
+      <div class="card full">
+        <h3><span class="n">8</span>References</h3>
+        <div class="refrow">
+          <span>Harris &amp; Kotzalas (2006), <i>Rolling Bearing Analysis</i></span>
+          <span>Randall (2011), <i>Vibration-based Condition Monitoring</i></span>
+          <span>Huang et al. (1998) &mdash; EMD</span>
+          <span>Wu &amp; Huang (2009) &mdash; EEMD</span>
+          <span>Dragomiretskiy &amp; Zosso (2014) &mdash; VMD</span>
+          <span>Vaswani et al. (2017) &mdash; Transformer</span>
+          <span>CWRU Bearing Data Center</span>
+          <span>OROS / MathWorks Simulink</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- FOOTER: TITLE + VERTICAL -->
+    <div class="foot">
+      <div class="titleblk">
+        <div class="ttl">PRISM
+          <span class="sub">Predictive Rotor Integrity &amp; Sensor Monitoring</span>
+        </div>
+        <div class="guide"><b>Guides:</b> Dr. Vivek Parmar (MED) &middot; Dr. Moon Inder Singh (EIED) &middot; Dr. Rajendra K. Roul (CSED) &middot; Dr. Sandeep K. Sharma (MED) &nbsp;|&nbsp; TIET &times; BAJAJ AUTO</div>
+      </div>
+      <div class="vert">
+        <div class="vh">Vertical 2: IIOT and Industry 4.0</div>
+        <div class="vgrid">
+          <div class="vcell"><span class="nm">Kartik Agarwal</span> <span class="rl">102204009 (EE)</span></div>
+          <div class="vcell"><span class="nm">Kanav Behl</span> <span class="rl">102215326 (ENC)</span></div>
+          <div class="vcell"><span class="nm">Vallabhi Chandakar</span> <span class="rl">102215344 (ENC)</span></div>
+          <div class="vcell"><span class="nm">Chelsi</span> <span class="rl">102269013 (EEC)</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>

@@ -86,10 +86,87 @@ def _lab_sk(acc, fs, cfg):
 
 
 def _lab_cepstrum(acc, fs, cfg):
-    """Real cepstrum -> {q (ms), a}."""
+    """Real cepstrum -> {q (ms), a}, plotted from min_quefrency_s up.
+
+    The q->0 region carries a huge spike from the smooth spectral envelope
+    (the structural transfer path) -- ~300x the rahmonic structure -- which
+    flattens the whole curve when auto-scaled. We drop the low-quefrency region
+    (same window detect_rahmonics searches) so the rahmonic peaks are visible."""
     q, c = real_cepstrum(acc, fs, cfg=cfg)
+    qmin = float(cfg["physics"]["cepstrum"]["min_quefrency_s"])
+    mask = q >= qmin
+    if mask.any():
+        q, c = q[mask], c[mask]
     q, c = _ds_curve(q, c)
     return {"q": (q * 1000.0).round(4).tolist(), "a": c.round(6).tolist()}
+
+
+def _lab_waveform(acc, fs, fr, wc):
+    """Raw time-domain trace -> {y, fs, dur_ms}. A short window (a few shaft
+    revolutions) at model_fs keeps periodic impacts visible; index-downsampled
+    to a browser-small length. Amplitude is left in signal units (the chart
+    normalises). Resilient like the other lab charts (caller drops to null)."""
+    cyc = float(wc.get("waveform_cycles", 8.0))
+    npts = int(wc.get("waveform_points", 1200))
+    x = np.asarray(acc, dtype=float)
+    if x.size < 2:
+        return None
+    win = x.size
+    if fr and fr > 0:
+        win = int(min(x.size, max(1.0, cyc) * fs / fr))
+    win = max(2, min(x.size, win))
+    seg = x[:win]
+    if seg.size > npts:
+        idx = np.linspace(0, seg.size - 1, npts).astype(int)
+        seg = seg[idx]
+    dur_ms = win / float(fs) * 1000.0 if fs > 0 else 0.0
+    return {"y": seg.round(6).tolist(), "fs": float(fs), "dur_ms": round(dur_ms, 2)}
+
+
+def _lab_emd(acc, fs, cfg):
+    """EEMD intrinsic mode functions -> stacked IMF traces + per-IMF features.
+
+    Returns {method, ensembles, fs, t (ms), imfs:[{label,y,energy_frac,kurtosis,
+    freq_hz,selected}], selected}. A centered window at full fs is decomposed so
+    the high-frequency impact content EMD must isolate survives; the most
+    impulsive (highest-kurtosis) IMF is flagged as the fault-carrier candidate.
+    Resilient like the other lab charts -- the caller drops it to null on error."""
+    from physics.emd import eemd, imf_features
+    ec = cfg.get("physics", {}).get("emd", {}) or {}
+    seg = int(ec.get("segment", 4096))
+    show = int(ec.get("display_imfs", 5))
+    x = np.asarray(acc, dtype=float)
+    if x.size > seg:
+        start = (x.size - seg) // 2            # centered window
+        x = x[start:start + seg]
+    imfs, _res = eemd(x, fs, cfg=cfg)
+    if imfs.shape[0] == 0:
+        return None
+    feats = imf_features(imfs, fs)
+    sel = max(range(len(feats)), key=lambda i: feats[i]["kurtosis"])  # carrier candidate
+    keep = min(show, imfs.shape[0])
+    n = imfs.shape[1]
+    idx = np.linspace(0, n - 1, min(n, 512)).astype(int)
+    t_ms = idx / float(fs) * 1000.0
+    out_imfs = []
+    for i in range(keep):
+        f = feats[i]
+        out_imfs.append({
+            "label": "IMF%d" % (i + 1),
+            "y": np.asarray(imfs[i])[idx].round(5).tolist(),
+            "energy_frac": round(f["energy_frac"], 4),
+            "kurtosis": round(f["kurtosis"], 3),
+            "freq_hz": round(f["freq_hz"], 1),
+            "selected": (i == sel),
+        })
+    return {
+        "method": "EEMD",
+        "ensembles": int(ec.get("ensembles", 24)),
+        "fs": float(fs),
+        "t": t_ms.round(4).tolist(),
+        "imfs": out_imfs,
+        "selected": (sel + 1) if sel < keep else None,
+    }
 
 
 def _lab_attribution(env_f, env_a, fr, geom, cfg):
@@ -202,8 +279,11 @@ def assemble_web_report(d, path, *, cfg=None, with_advice=True,
              if l.kind in ("harmonic", "shaft") and l.order <= 3 and l.hz <= 1000]
     fault_lines = [{"label": l.label, "hz": round(l.hz, 2), "family": l.family} for l in lines]
 
-    spec_f, spec_a = _downsample(f1, a1, fmax=2000.0)
-    env_f, env_a = _downsample(f2, a2, fmax=1000.0)
+    wc = (cfg.get("api", {}) or {}).get("web_charts", {}) or {}
+    spec_fmax = float(wc.get("spectrum_fmax_hz", 1000.0))
+    env_fmax = float(wc.get("envelope_fmax_hz", 500.0))
+    spec_f, spec_a = _downsample(f1, a1, fmax=spec_fmax)
+    env_f, env_a = _downsample(f2, a2, fmax=env_fmax)
 
     orbit = None
     try:
@@ -232,8 +312,8 @@ def assemble_web_report(d, path, *, cfg=None, with_advice=True,
         "matched": sorted(d.matches, key=lambda m: -m["amp"])[:12],
         "fault_families": d.fault_families,
         "charts": {
-            "spectrum": {"freqs_hz": spec_f, "amp": spec_a, "fmax": 2000.0},
-            "envelope": {"freqs_hz": env_f, "amp": env_a, "fmax": 1000.0,
+            "spectrum": {"freqs_hz": spec_f, "amp": spec_a, "fmax": spec_fmax},
+            "envelope": {"freqs_hz": env_f, "amp": env_a, "fmax": env_fmax,
                          "fault_lines": fault_lines},
             "orbit": orbit,
         },
@@ -241,10 +321,12 @@ def assemble_web_report(d, path, *, cfg=None, with_advice=True,
     # advanced Signal-Lab charts from LIVE data (W3 parity). Each is resilient:
     # a failure drops that one panel to null, exactly like orbit above.
     _lab = {
+        "waveform": lambda: _lab_waveform(acc, model_fs, fr, wc),
         "spectrogram": lambda: _lab_spectrogram(acc, model_fs),
         "sk": lambda: _lab_sk(acc, model_fs, cfg),
         "cepstrum": lambda: _lab_cepstrum(acc, model_fs, cfg),
         "attribution": lambda: _lab_attribution(f2, a2, fr, geom, cfg),
+        "emd": lambda: _lab_emd(acc, model_fs, cfg),
     }
     for _key, _fn in _lab.items():
         try:

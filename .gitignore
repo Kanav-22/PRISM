@@ -12,6 +12,8 @@ data/zht1_processed/*.npy
 data/zht1_incoming/*.txt
 data/zht1_incoming/*.processed
 data/*.db
+data/twin_incoming/
+data/uploads/
 # root-level raw OROS recording trees (GBs; users upload their own).
 # NOTE: do not blanket-ignore *.txt -- requirements.txt must stay tracked.
 /defective/

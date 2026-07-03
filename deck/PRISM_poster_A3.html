@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>PRISM — A3 Project Poster</title>
+<style>
+  /* ----- A3 print setup ----- */
+  @page { size: A3 portrait; margin: 0; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root{
+    --ink:#1f2933;          /* dark slate text          */
+    --ink-soft:#4a555f;     /* secondary text           */
+    --paper:#f2f0eb;        /* cream background         */
+    --card:#ffffff;
+    --card-2:#faf8f4;
+    --amber:#b5812f;        /* primary accent / numbers */
+    --amber-2:#d9b27c;      /* tan panel fill           */
+    --amber-fill:#e7c894;
+    --teal:#2a7d8c;
+    --green:#3f9d6e;
+    --red:#c0392b;
+    --line:#dcd7cd;
+    --line-2:#cabfa6;
+  }
+
+  html,body{ background:#cfcabf; }
+  body{
+    font-family:"Segoe UI", Arial, Helvetica, sans-serif;
+    color:var(--ink);
+    -webkit-print-color-adjust:exact;
+    print-color-adjust:exact;
+    display:flex; justify-content:center; padding:18px;
+  }
+
+  .poster{
+    width:297mm; height:420mm;
+    background:var(--paper);
+    padding:13mm 13mm 10mm;
+    display:flex; flex-direction:column;
+    gap:6mm;
+    overflow:hidden;
+    position:relative;
+  }
+
+  /* ============ HEADER ============ */
+  .head{ display:flex; align-items:flex-start; justify-content:space-between; gap:10mm; }
+  .brand{ display:flex; align-items:center; gap:6mm; }
+  .logo{ width:30mm; height:30mm; flex:none; }
+  .wordmark .name{ font-size:34pt; font-weight:800; letter-spacing:-1px; line-height:.92; color:var(--ink); }
+  .wordmark .full{ font-size:13.5pt; font-weight:700; color:var(--ink-soft); margin-top:2mm; }
+  .wordmark .full b{ color:var(--amber); }
+  .wordmark .tag{ font-size:8.6pt; font-weight:600; color:var(--ink-soft); margin-top:1.6mm; letter-spacing:.4px; }
+
+  .insts{ display:flex; align-items:center; gap:5mm; padding-top:1mm; }
+  .inst{ text-align:center; line-height:1.05; }
+  .inst .mk{ font-weight:800; letter-spacing:.5px; }
+  .ti .mk{ color:#9c1c1f; font-size:17pt; }
+  .ti .sub{ font-size:6.4pt; color:var(--ink-soft); letter-spacing:.6px; margin-top:.6mm; }
+  .div{ width:1px; height:13mm; background:var(--line-2); }
+  .bajaj{ display:flex; flex-direction:column; align-items:flex-start; }
+  .bajaj .b1{ background:#1a4f9e; color:#fff; font-size:8pt; font-weight:800; padding:1mm 2.4mm; border-radius:1mm; letter-spacing:1px; }
+  .bajaj .b2{ font-size:6.6pt; font-weight:800; color:#1a4f9e; letter-spacing:.6px; margin-top:1mm; line-height:1.15; }
+
+  .rule{ height:2.4px; background:linear-gradient(90deg,var(--amber),var(--amber-2) 60%, transparent); border-radius:2px; }
+
+  /* ============ TEAM STRIP ============ */
+  .team{ display:flex; justify-content:space-between; gap:8mm; font-size:8.3pt; color:var(--ink-soft); }
+  .team b{ color:var(--ink); }
+  .team .col span{ display:inline-block; }
+  .team .lbl{ font-weight:800; color:var(--amber); letter-spacing:.4px; text-transform:uppercase; font-size:7.4pt; }
+
+  /* ============ STAT RIBBON ============ */
+  .stats{ display:grid; grid-template-columns:repeat(5,1fr); gap:3mm; }
+  .stat{ background:var(--ink); color:#fff; border-radius:2.5mm; padding:4mm 3mm; text-align:center; }
+  .stat .n{ font-size:21pt; font-weight:800; line-height:1; color:#ffd28a; }
+  .stat .n small{ font-size:12pt; }
+  .stat .l{ font-size:7.6pt; margin-top:1.6mm; color:#cfd6db; letter-spacing:.3px; }
+  .stat.alt{ background:var(--amber-2); color:var(--ink); }
+  .stat.alt .n{ color:#7a4f12; }
+  .stat.alt .l{ color:#5b4a2c; }
+
+  /* ============ GRID + CARDS ============ */
+  .grid{ display:grid; gap:4.5mm; }
+  .g2{ grid-template-columns:1fr 1fr; }
+  .g3{ grid-template-columns:1fr 1fr 1fr; }
+
+  .card{ background:var(--card); border:1px solid var(--line); border-radius:2.5mm; padding:4mm 4.2mm; }
+  .card.tan{ background:var(--amber-2); border-color:var(--line-2); }
+  .card.ink{ background:var(--card-2); }
+
+  .sec{ display:flex; align-items:center; gap:2.5mm; margin-bottom:2.6mm; }
+  .sec .num{ font-size:9pt; font-weight:800; color:#fff; background:var(--amber); border-radius:1.4mm; padding:.4mm 1.8mm; }
+  .sec h3{ font-size:13pt; font-weight:800; color:var(--ink); letter-spacing:-.2px; }
+  .card.tan .sec h3{ color:#5b3f12; }
+  .sec.teal .num{ background:var(--teal); }
+
+  p, li{ font-size:8.7pt; line-height:1.42; color:var(--ink); }
+  .card.tan p, .card.tan li{ color:#4a3a1c; }
+  ul{ padding-left:4mm; }
+  li{ margin:.9mm 0; }
+  .lead{ font-size:9.2pt; }
+
+  /* chips */
+  .chips{ display:flex; flex-wrap:wrap; gap:1.8mm; margin-top:1mm; }
+  .chip{ font-size:8pt; font-weight:700; background:#eef1f0; color:var(--teal); border:1px solid #cfe0e0; border-radius:6mm; padding:1.1mm 3mm; }
+  .chip.k{ background:#f6ede0; color:var(--amber); border-color:#e6d2b0; }
+
+  /* architecture phases */
+  .phases{ display:grid; grid-template-columns:repeat(4,1fr); gap:0; align-items:stretch; }
+  .phase{ position:relative; background:var(--card-2); border:1px solid var(--line); border-radius:2mm; padding:3.4mm 3.2mm; margin-right:5mm; }
+  .phase:last-child{ margin-right:0; }
+  .phase:not(:last-child)::after{
+    content:"\203A"; position:absolute; right:-4.6mm; top:50%; transform:translateY(-50%);
+    font-size:16pt; font-weight:800; color:var(--amber);
+  }
+  .phase .pt{ font-size:8pt; font-weight:800; color:var(--amber); letter-spacing:.4px; text-transform:uppercase; }
+  .phase .ph{ font-size:9.6pt; font-weight:800; margin:1mm 0 1.4mm; color:var(--ink); }
+  .phase p{ font-size:7.7pt; line-height:1.34; color:var(--ink-soft); }
+
+  /* physics formulas */
+  .formula{ font-family:"Cambria Math","Times New Roman",serif; font-size:9.6pt; background:var(--card-2);
+            border-left:3px solid var(--amber); padding:1.8mm 3mm; margin:1.6mm 0; border-radius:0 1.5mm 1.5mm 0; }
+  .formula i{ color:var(--amber); font-style:italic; font-weight:700; }
+  .legend{ font-size:7.7pt; color:var(--ink-soft); line-height:1.4; margin-top:1.5mm; }
+
+  /* bar charts */
+  .bars{ margin-top:1mm; }
+  .bar{ display:flex; align-items:center; gap:2mm; margin:1.3mm 0; }
+  .bar .nm{ width:24mm; font-size:7.7pt; font-weight:600; color:var(--ink-soft); text-align:right; flex:none; }
+  .bar .track{ flex:1; height:5mm; background:#ece8e0; border-radius:1mm; overflow:hidden; }
+  .bar .fill{ height:100%; background:#9aa7ad; border-radius:1mm; }
+  .bar.hot .fill{ background:var(--red); }
+  .bar.cool .fill{ background:#5b8fb0; }
+  .bar .v{ width:11mm; font-size:7.7pt; font-weight:700; flex:none; }
+
+  /* fusion weight stacked */
+  .fuse{ display:flex; height:11mm; border-radius:2mm; overflow:hidden; margin:1mm 0 2.5mm; border:1px solid var(--line); }
+  .fuse div{ display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:9pt; flex-direction:column; line-height:1.1; }
+  .fuse .f1{ background:#2b5c8a; flex:40; }
+  .fuse .f2{ background:var(--amber); flex:35; }
+  .fuse .f3{ background:var(--teal); flex:25; }
+  .fuse div small{ font-size:6.8pt; font-weight:600; opacity:.92; }
+
+  .metrics{ display:grid; grid-template-columns:1fr 1fr; gap:2.4mm; margin-top:1mm; }
+  .metric{ background:var(--card-2); border:1px solid var(--line); border-radius:2mm; padding:2.4mm 3mm; }
+  .metric .mv{ font-size:14pt; font-weight:800; color:var(--green); line-height:1; }
+  .metric .mv.t{ color:var(--teal); }
+  .metric .ml{ font-size:7.5pt; color:var(--ink-soft); margin-top:1mm; line-height:1.25; }
+
+  /* footer */
+  .foot{ margin-top:auto; display:flex; align-items:center; justify-content:space-between; gap:6mm;
+         background:var(--ink); color:#fff; border-radius:2.5mm; padding:4mm 5mm; }
+  .foot .qr{ width:24mm; height:24mm; background:#fff; border-radius:1.5mm; padding:1.5mm; flex:none; }
+  .foot .qr img{ width:100%; height:100%; display:block; }
+  .foot .links{ flex:1; }
+  .foot .ft{ font-size:11pt; font-weight:800; color:#ffd28a; }
+  .foot .fl{ font-size:8.4pt; color:#dfe4e8; margin-top:1.2mm; line-height:1.5; }
+  .foot .fl b{ color:#fff; }
+  .foot .credit{ text-align:right; font-size:8pt; color:#aeb7bd; line-height:1.5; flex:none; }
+  .foot .credit b{ color:#ffd28a; font-size:9pt; }
+  .mono{ font-family:"Consolas",monospace; font-size:8pt; }
+
+  .note{ font-size:7.6pt; color:var(--ink-soft); font-style:italic; margin-top:1.6mm; }
+</style>
+</head>
+<body>
+<div class="poster">
+
+  <!-- ================= HEADER ================= -->
+  <div class="head">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+        <rect width="32" height="32" rx="5" fill="#04070a"/>
+        <path d="M6 23 L16 6 L26 23 Z" fill="none" stroke="#5ef2a6" stroke-width="1.5" opacity="0.95"/>
+        <path d="M2 16 L16 16" stroke="#9fb2aa" stroke-width="1.4"/>
+        <path d="M16 16 L30 11" stroke="#ffb454" stroke-width="1.5"/>
+        <path d="M16 16 L30 14.5" stroke="#ff7a59" stroke-width="1.5"/>
+        <path d="M16 16 L30 16" stroke="#5ef2a6" stroke-width="1.5"/>
+        <path d="M16 16 L30 17.5" stroke="#6fd9ff" stroke-width="1.5"/>
+        <path d="M16 16 L30 20" stroke="#9b7bff" stroke-width="1.5"/>
+        <circle cx="16" cy="16" r="1.7" fill="#ffb454"/>
+      </svg>
+      <div class="wordmark">
+        <div class="name">PRISM</div>
+        <div class="full">Predictive Rotor Integrity &amp; Sensor Monitoring</div>
+        <div class="tag">Physics-informed bearing &amp; rotor health monitoring &mdash; <b>the model calls it, physics proves it</b></div>
+      </div>
+    </div>
+    <div class="insts">
+      <div class="inst ti">
+        <div class="mk">TIET</div>
+        <div class="sub">THAPAR INSTITUTE<br>OF ENGINEERING &amp; TECHNOLOGY</div>
+      </div>
+      <div class="div"></div>
+      <div class="inst bajaj">
+        <div class="b1">BAJAJ</div>
+        <div class="b2">BAJAJ ENGINEERING<br>SKILLS TRAINING</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="rule"></div>
+
+  <!-- ================= TEAM ================= -->
+  <div class="team">
+    <div class="col">
+      <span class="lbl">Submitted by &nbsp;</span>
+      <b>Kartik Agarwal</b> 102204009 (EE) &nbsp;&bull;&nbsp;
+      <b>Kanav Behl</b> 102215326 (ENC) &nbsp;&bull;&nbsp;
+      <b>Vallabhi Chandakar</b> 102215344 (ENC) &nbsp;&bull;&nbsp;
+      <b>Chelsi</b> 102269013 (EEC)
+    </div>
+    <div class="col" style="text-align:right">
+      <span class="lbl">Guides &nbsp;</span>
+      Dr. Vivek Parmar &bull; Dr. Moon Inder Singh &bull; Dr. Rajendra K. Roul &bull; Dr. Sandeep K. Sharma
+    </div>
+  </div>
+
+  <!-- ================= STAT RIBBON ================= -->
+  <div class="stats">
+    <div class="stat"><div class="n">94.4<small>%</small></div><div class="l">Model accuracy</div></div>
+    <div class="stat"><div class="n">0.135</div><div class="l">Log-loss (best calibrated)</div></div>
+    <div class="stat alt"><div class="n">3</div><div class="l">Co-equal experts fused</div></div>
+    <div class="stat"><div class="n">4</div><div class="l">Bearing-fault classes</div></div>
+    <div class="stat alt"><div class="n">0</div><div class="l">RAG hallucinated sources</div></div>
+  </div>
+
+  <!-- ================= PROBLEM + APPROACH ================= -->
+  <div class="grid g2">
+    <div class="card">
+      <div class="sec"><span class="num">01</span><h3>The Problem</h3></div>
+      <p class="lead">Rolling-element bearings hold the shaft in almost every rotating machine. A worn bearing vibrates in a characteristic way <b>long before it fails</b> &mdash; that vibration is the earliest warning we get.</p>
+      <ul>
+        <li>Repairing after a break is costly; servicing on a fixed schedule throws away good parts.</li>
+        <li><b>Predictive maintenance</b> watches the machine's real condition and warns before failure.</li>
+        <li>Each defect &mdash; inner race, outer race or rolling element &mdash; leaves its own <b>frequency fingerprint</b>.</li>
+      </ul>
+      <p class="note">Captured on the ZHT1 rotor rig via an OROS DAQ + NVGate (SKF 6203, DC motor, 300&ndash;3000 RPM, no/single/double load).</p>
+    </div>
+
+    <div class="card tan">
+      <div class="sec"><span class="num">02</span><h3>The Approach &mdash; Fusion of Three Experts</h3></div>
+      <p class="lead">Three <b>co-equal experts</b> diagnose every recording; a condition-aware <b>fusion gate</b> weights them into one verdict. Disagreement is always surfaced, never hidden.</p>
+      <ul>
+        <li><b>Trustworthy</b> &mdash; methods must agree before a call is made.</li>
+        <li><b>Explainable</b> &mdash; physics shows <i>why</i> a fault was flagged.</li>
+        <li><b>Deployable</b> &mdash; runs in a browser, no install, NVGate-ready.</li>
+        <li><b>Extensible</b> &mdash; a digital twin adds faults the rig can't make.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ================= ARCHITECTURE ================= -->
+  <div class="card">
+    <div class="sec"><span class="num">03</span><h3>System Architecture &mdash; data &rarr; brain &rarr; decision &rarr; interface</h3></div>
+    <div class="phases">
+      <div class="phase">
+        <div class="pt">Phase 1 &middot; Sourcing</div>
+        <div class="ph">Data Acquisition</div>
+        <p>ZHT1 rig + OROS DAQ &amp; NVGate (real outer-race faults). Widened with the <b>CWRU</b> benchmark and a <b>Simulink digital twin</b>.</p>
+      </div>
+      <div class="phase">
+        <div class="pt">Phase 2 &middot; The Brain</div>
+        <div class="ph">AI Development</div>
+        <p>11 models benchmarked; <b>Transformer Encoder</b> selected, then fine-tuned (transfer-learned) on physical-machine data.</p>
+      </div>
+      <div class="phase">
+        <div class="pt">Phase 3 &middot; The Core</div>
+        <div class="ph">Hybrid Decision</div>
+        <p>Weighted gate fuses <b>ML&nbsp;40%</b> + <b>Physics&nbsp;35%</b> + <b>Signal&nbsp;Proc.&nbsp;25%</b> &rarr; final fault diagnosis.</p>
+      </div>
+      <div class="phase">
+        <div class="pt">Phase 4 &middot; Interface</div>
+        <div class="ph">UI &amp; Mitigation</div>
+        <p>Web dashboard + Explainable-AI &amp; <b>RAG advisor</b> giving cited, plain-language mitigation steps.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= PHYSICS | SP | MODEL ================= -->
+  <div class="grid g3">
+    <!-- physics -->
+    <div class="card">
+      <div class="sec"><span class="num">04</span><h3>Physics Model</h3></div>
+      <p>Characteristic fault frequencies derived from geometry alone &mdash; the independent source of truth.</p>
+      <div class="formula">BPFO = (<i>Nb</i>/2)&middot;<i>S</i>&middot;(1 &minus; (<i>Bd</i>/<i>Pd</i>)cos&theta;)</div>
+      <div class="formula">BPFI = (<i>Nb</i>/2)&middot;<i>S</i>&middot;(1 + (<i>Bd</i>/<i>Pd</i>)cos&theta;)</div>
+      <div class="formula">FTF = (<i>S</i>/2)&middot;(1 &minus; (<i>Bd</i>/<i>Pd</i>)cos&theta;)</div>
+      <div class="formula">BSF = (<i>Pd</i>/2<i>Bd</i>)&middot;<i>S</i>&middot;[1 &minus; ((<i>Bd</i>/<i>Pd</i>)cos&theta;)&sup2;]</div>
+      <div class="legend"><b>Nb</b> balls &middot; <b>Bd</b> ball dia &middot; <b>Pd</b> pitch dia &middot; <b>S</b> rev/s &middot; <b>&theta;</b> contact angle</div>
+    </div>
+
+    <!-- signal processing -->
+    <div class="card">
+      <div class="sec"><span class="num">05</span><h3>Signal Processing</h3></div>
+      <p>A full DSP toolkit extracts impulsive, fault-band evidence independent of the model:</p>
+      <div class="chips">
+        <span class="chip">Envelope Spectrum</span>
+        <span class="chip">EMD</span>
+        <span class="chip">EEMD</span>
+        <span class="chip">VMD</span>
+        <span class="chip">WPT</span>
+        <span class="chip">CWT</span>
+        <span class="chip">Spectral Kurtosis</span>
+        <span class="chip">Cepstrum</span>
+      </div>
+      <ul style="margin-top:2.4mm">
+        <li><b>EEMD</b> &mdash; primary decomposition (clean modes, low mode-mixing).</li>
+        <li><b>Spectral Kurtosis</b> &mdash; finds the impulsive fault band.</li>
+        <li><b>Envelope</b> &mdash; extracts characteristic fault tones.</li>
+      </ul>
+    </div>
+
+    <!-- model -->
+    <div class="card">
+      <div class="sec"><span class="num">06</span><h3>Why the Transformer</h3></div>
+      <p>11 models compared &mdash; accuracy is similar, <b>calibration decided it</b>. Lowest log-loss = most trustworthy confidence.</p>
+      <div class="bars">
+        <div class="bar hot"><span class="nm">Transformer</span><span class="track"><span class="fill" style="width:13%"></span></span><span class="v">0.135</span></div>
+        <div class="bar"><span class="nm">Extra Trees</span><span class="track"><span class="fill" style="width:17%"></span></span><span class="v">0.175</span></div>
+        <div class="bar"><span class="nm">Random Forest</span><span class="track"><span class="fill" style="width:19%"></span></span><span class="v">0.192</span></div>
+        <div class="bar"><span class="nm">XGBoost</span><span class="track"><span class="fill" style="width:20%"></span></span><span class="v">0.203</span></div>
+        <div class="bar cool"><span class="nm">CNN-1D</span><span class="track"><span class="fill" style="width:22%"></span></span><span class="v">0.220</span></div>
+        <div class="bar"><span class="nm">KNN</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="v">2.550</span></div>
+      </div>
+      <p class="note">Log-loss, lower = better-calibrated. Self-attention captures long-range patterns; no handcrafted features.</p>
+    </div>
+  </div>
+
+  <!-- ================= FUSION | XAI/RAG ================= -->
+  <div class="grid g2">
+    <div class="card">
+      <div class="sec"><span class="num">07</span><h3>Fusion Gate</h3></div>
+      <p>Integrates three evidence streams into one robust, explainable diagnosis &mdash; reducing dependence on any single model.</p>
+      <div class="fuse">
+        <div class="f1">40%<small>Transformer (ML)</small></div>
+        <div class="f2">35%<small>Physics</small></div>
+        <div class="f3">25%<small>Signal Proc.</small></div>
+      </div>
+      <p>The Transformer's confidence is the most trustworthy, so the gate weights it highest; <b>physics &amp; DSP cover its fold-to-fold wobble</b>. Physics is co-equal &mdash; it informs, it does not veto.</p>
+      <p class="note">Novelty: a fusion gate that combines physics validation, DSP features and ML confidence for a more robust, explainable bearing-fault call.</p>
+    </div>
+
+    <div class="card tan">
+      <div class="sec"><span class="num">08</span><h3>Explainability &mdash; XAI &amp; RAG</h3></div>
+      <p>Every verdict is auditable: the model's attention is checked against physics, and advice is grounded in cited documents.</p>
+      <div class="metrics">
+        <div class="metric"><div class="mv t">2&ndash;5 kHz</div><div class="ml">Model attention aligns with the impact-resonance band &mdash; physically correct</div></div>
+        <div class="metric"><div class="mv">0.97</div><div class="ml">Explanation stability (Spearman)</div></div>
+        <div class="metric"><div class="mv">0</div><div class="ml">Hallucinated sources in RAG advisor</div></div>
+        <div class="metric"><div class="mv">100%</div><div class="ml">Citation coverage (242 chunks indexed)</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TWIN | CONCLUSION ================= -->
+  <div class="grid g2">
+    <div class="card">
+      <div class="sec"><span class="num">09</span><h3>Digital Twin</h3></div>
+      <p>A Simulink + 3D twin generates controlled vibration by varying fault location and severity &mdash; producing fault cases the rig physically can't make.</p>
+      <ul>
+        <li>Visualises the rotating shaft-bearing in 3D.</li>
+        <li>Simulates unavailable faults <b>before</b> hardware deployment.</li>
+        <li>Feeds straight into the same classification pipeline for validation.</li>
+      </ul>
+    </div>
+
+    <div class="card ink">
+      <div class="sec"><span class="num">10</span><h3>Conclusion &amp; Future Scope</h3></div>
+      <p>PRISM unifies <b>signal processing, AI, physics validation and a digital twin</b> into one predictive-maintenance framework for next-generation industrial condition monitoring.</p>
+      <div class="chips" style="margin-top:2mm">
+        <span class="chip k">Real-time monitoring</span>
+        <span class="chip k">Industrial IoT</span>
+        <span class="chip k">Edge-AI deployment</span>
+        <span class="chip k">RUL prediction</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= FOOTER ================= -->
+  <div class="foot">
+    <div class="qr">
+      <img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzNyIgaGVpZ2h0PSIzNyIgY2xhc3M9InNlZ25vIj48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMCAwaDM3djM3aC0zN3oiLz48cGF0aCBjbGFzcz0icXJsaW5lIiBzdHJva2U9IiMxZjI5MzMiIGQ9Ik0yIDIuNWg3bTMgMGgxbTEgMGgxbTEgMGgzbTEgMGg2bTIgMGg3bS0zMyAxaDFtNSAwaDFtMiAwaDRtMiAwaDNtMiAwaDRtMiAwaDFtNSAwaDFtLTMzIDFoMW0xIDBoM20xIDBoMW0yIDBoMW0xIDBoMm0xIDBoMm0xIDBoMW0yIDBoMW0xIDBoMW0zIDBoMW0xIDBoM20xIDBoMW0tMzMgMWgxbTEgMGgzbTEgMGgxbTIgMGgybTEgMGgybTEgMGgxbTEgMGgxbTggMGgxbTEgMGgzbTEgMGgxbS0zMyAxaDFtMSAwaDNtMSAwaDFtMiAwaDJtMSAwaDFtMyAwaDJtMSAwaDFtMyAwaDFtMiAwaDFtMSAwaDNtMSAwaDFtLTMzIDFoMW01IDBoMW0xIDBoMm0yIDBoMW01IDBoMW0xIDBoMm0yIDBoMW0xIDBoMW01IDBoMW0tMzMgMWg3bTEgMGgxbTEgMGgxbTEgMGgxbTEgMGgxbTEgMGgxbTEgMGgxbTEgMGgxbTEgMGgxbTEgMGgxbTEgMGg3bS0yNCAxaDFtMSAwaDFtNSAwaDVtLTIyIDFoMW0yIDBoMW0xIDBoMm0xIDBoM20xIDBoNW0yIDBoMW0xIDBoMW0xIDBoM20xIDBoMW0tMjcgMWgxbTIgMGgxbTMgMGgybTQgMGgxbTEgMGgxbTMgMGgxbTEgMGgxbTEgMGg0bTMgMGgybS0zMyAxaDJtMSAwaDFtMSAwaDVtMSAwaDFtNSAwaDFtMSAwaDFtMSAwaDJtMSAwaDVtMSAwaDFtMSAwaDFtLTMyIDFoMW0zIDBoMW0xIDBoMm0xIDBoMm0yIDBoMm0xIDBoMW0yIDBoMm0xIDBoMW0xIDBoMW0yIDBoMm0yIDBoMW0tMzMgMWgybTIgMGgxbTEgMGgybTIgMGgzbTIgMGgxbTQgMGgybTIgMGg0bTEgMGgxbTIgMGgxbS0zMyAxaDVtMiAwaDFtNyAwaDNtMyAwaDJtMSAwaDFtMSAwaDFtMSAwaDJtMSAwaDJtLTMyIDFoMm0xIDBoMW0xIDBoMW0xIDBoMm0xIDBoMW0xIDBoMm0zIDBoMW0yIDBoMW0xIDBoNW0zIDBoMW0tMzIgMWgxbTIgMGgxbTYgMGgybTEgMGgxbTEgMGgxbTEgMGgxbTEgMGgxbTEgMGgxbTIgMGgxbTEgMGgxbTEgMGgxbTIgMGgxbS0zMiAxaDNtMiAwaDJtNSAwaDNtMiAwaDFtMSAwaDFtMSAwaDFtMSAwaDFtMiAwaDFtMSAwaDFtMiAwaDFtLTMxIDFoM202IDBoMW0xIDBoMW0zIDBoMW02IDBoMW0xIDBoMW0xIDBoMW0xIDBoMW0xIDBoMW0tMjkgMWgybTEgMGgxbTIgMGgxbTIgMGgxbTEgMGgxbTEgMGgxbTEgMGgxbTMgMGgxbTEgMGgxbTUgMGgzbS0zMSAxaDJtNCAwaDRtNSAwaDJtMiAwaDJtMiAwaDNtLTI4IDFoMW0xIDBoMW0zIDBoMm0xIDBoMW0yIDBoMm0xIDBoNW0xIDBoMW0xIDBoM20tMjUgMWgxbTIgMGgybTEgMGgybTEgMGgxbTEgMGgxbTEgMGg2bTIgMGgxbTEgMGgzbTQgMGgybS0zMyAxaDNtMSAwaDFtMSAwaDVtMyAwaDJtMyAwaDJtMSAwaDFtMiAwaDFtMSAwaDRtMSAwaDFtLTMyIDFoNW0yIDBoMm0xIDBoM20yIDBoMW0xIDBoMm0xIDBoMm0xIDBoMW02IDBoMW0tMzIgMWgxbTEgMGgxbTIgMGgzbTQgMGgybTEgMGgzbTEgMGgzbTIgMGg1bTMgMGgxbS0yNSAxaDFtNSAwaDFtMSAwaDFtMSAwaDRtMiAwaDFtMyAwaDJtMSAwaDJtLTMzIDFoN20yIDBoMm01IDBoMW03IDBoMW0xIDBoMW0xIDBoNG0tMzIgMWgxbTUgMGgxbTEgMGgybTIgMGgybTEgMGgybTQgMGgxbTEgMGgybTMgMGgxbTMgMGgxbS0zMyAxaDFtMSAwaDNtMSAwaDFtMiAwaDNtMiAwaDFtMSAwaDFtMiAwaDRtMSAwaDZtMSAwaDJtLTMzIDFoMW0xIDBoM20xIDBoMW0xIDBoMW0xIDBoMW0xIDBoMm0xIDBoMW01IDBoMW0xIDBoMW0yIDBoMW0xIDBoM20tMzEgMWgxbTEgMGgzbTEgMGgxbTIgMGgybTEgMGgxbTQgMGgybTMgMGgxbTEgMGgxbTMgMGgybTIgMGgxbS0zMyAxaDFtNSAwaDFtMiAwaDFtMSAwaDNtMSAwaDRtMSAwaDVtLTI1IDFoN20xIDBoMm0xIDBoMm0xIDBoMW00IDBoM20yIDBoMW0xIDBoMW0xIDBoMW0yIDBoMSIvPjwvc3ZnPgo=" alt="QR to live PRISM workbench">
+    </div>
+    <div class="links">
+      <div class="ft">Try the live system &mdash; scan or visit</div>
+      <div class="fl"><b>Web platform:</b> <span class="mono">ka22nav-prism-best.hf.space/workbench.html</span></div>
+      <div class="fl"><b>Experimental setup video:</b> <span class="mono">youtu.be/xe7ml9x-ltM</span></div>
+    </div>
+    <div class="credit">
+      <b>PRISM</b><br>
+      TIET &times; BAJAJ AUTO<br>
+      Capstone Project &middot; 2026
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

@@ -36,6 +36,34 @@ class Recording:
     source: str
 
 
+def _reject_twin_sources(rows: list[dict], cfg: dict) -> None:
+    """HARD GUARD (Phase G): synthetic digital-twin recordings are DEMO/VALIDATION
+    ONLY and must never train the model. Refuse any manifest row whose OROS file
+    lives under the configured twin folder (sources.twin.dir). Fails loudly."""
+    from api.source_state import source_dir
+    try:
+        twin_dir = source_dir("twin", cfg).resolve()
+    except Exception:  # noqa: BLE001  - no twin source configured -> nothing to guard
+        return
+    offending = []
+    for r in rows:
+        f = r.get("oros_file")
+        if not f:
+            continue
+        try:
+            p = Path(f).resolve()
+        except Exception:  # noqa: BLE001
+            continue
+        if p == twin_dir or twin_dir in p.parents:
+            offending.append(f)
+    if offending:
+        raise RuntimeError(
+            "refusing to train on digital-twin (synthetic) recordings - they are "
+            "demo/validation only and must never enter training. Offending files "
+            f"under {twin_dir}: {offending[:5]}"
+            + (" ..." if len(offending) > 5 else ""))
+
+
 def _class_index(name: str, cfg: dict) -> int:
     names = cfg["classes"]["names"]
     return names.index(name)
@@ -108,6 +136,7 @@ def build_zht1_recordings(*, cfg=None, window_size=None, stride=None,
 
     rows = [r for r in read_manifest(csv_path)
             if r.get("health_state") in cfg["classes"]["names"]]
+    _reject_twin_sources(rows, cfg)        # synthetic data never trains the model
     labelled_states = {r["health_state"] for r in rows}
     if not rows or labelled_states <= {"normal"}:
         raise RuntimeError(

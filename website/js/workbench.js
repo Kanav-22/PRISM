@@ -124,8 +124,13 @@
       var a = LIVE;
       var el;
 
-      // raw waveform: no time-domain waveform payload in build_web_report
-      placeholder("wave", "no time-domain waveform in live report");
+      // raw waveform: short time-domain window (a few shaft revolutions)
+      if (a && a.waveform && a.waveform.y && a.waveform.y.length) {
+        if ((el = restoreBody("wave") && $("wb-wave")))
+          charts.wave = C.waveform(el, a.waveform.y, {});
+      } else {
+        placeholder("wave", "no waveform in this recording");
+      }
 
       // spectrum
       if ((el = restoreBody("spectrum") && $("wb-spec"))) {
@@ -171,6 +176,22 @@
             { color: "--signal", xunit: " ms", xdp: 0 });
       } else {
         placeholder("cepstrum", "no cepstrum for this recording");
+      }
+
+      // EMD / EEMD intrinsic mode functions (adaptive impulse decomposition)
+      if (a && a.emd && a.emd.imfs && a.emd.imfs.length) {
+        if ((el = restoreBody("emd") && $("wb-emd")))
+          charts.emd = C.imfStack(el, a.emd, { accent: "--ion" });
+        var es = $("wb-emd-sub");
+        if (es) {
+          var sel = a.emd.selected;
+          es.textContent = (a.emd.method || "EEMD") +
+            " - " + a.emd.imfs.length + " IMFs" +
+            (a.emd.ensembles ? " (" + a.emd.ensembles + " ensembles)" : "") +
+            (sel ? " - IMF" + sel + " most impulsive (fault-carrier candidate)" : "");
+        }
+      } else {
+        placeholder("emd", "no EMD decomposition for this recording");
       }
 
       // attribution (envelope-band energy share per fault family)
@@ -665,12 +686,14 @@
     /* ====================================================================== */
     function showPlaceholders() {
       placeholder("wave", "upload a recording to analyze");
+      placeholder("wave", "upload a recording to analyze");
       placeholder("spectrum", "upload a recording to analyze");
       placeholder("envelope", "upload a recording to analyze");
       placeholder("orbit", "upload a recording to analyze");
       placeholder("spectrogram", "upload a recording to analyze");
       placeholder("sk", "upload a recording to analyze");
       placeholder("cepstrum", "upload a recording to analyze");
+      placeholder("emd", "upload a recording to analyze");
       placeholder("attribution", "upload a recording to analyze");
       placeholder("iso", "upload a recording to analyze");
 
@@ -844,10 +867,110 @@
       });
     }
 
+    /* ====================================================================== */
+    /* FOLLOW LIVE -- auto-render readings as the watcher processes them, so a  */
+    /* running digital twin (or the rig) populates the workbench hands-free.   */
+    /* Off by default; auto-enabled when the twin is the live source. The model */
+    /* card needs the file (/api/explain), so live mode shows a note there.    */
+    /* ====================================================================== */
+    function wireFollowLive() {
+      var live = window.PrismLive, api = window.PrismAPI, adapt = window.PrismAdapt;
+      if (!live || !adapt) return;
+      var follow = false, lastId = null, twinRunning = false, activeSource = null;
+      var caughtUp = false;
+      var banner = $("wb-follow"), toggle = $("wb-follow-toggle");
+      var hint = $("wb-follow-hint"), simb = $("wb-simbadge");
+
+      function refresh() {
+        if (!banner) return;
+        banner.hidden = false;
+        var isTwin = activeSource === "twin" || twinRunning;
+        if (toggle) {
+          toggle.setAttribute("aria-checked", follow ? "true" : "false");
+          toggle.classList.toggle("is-on", follow);
+        }
+        if (simb) simb.hidden = !isTwin;
+        if (hint) hint.textContent = follow
+          ? (isTwin ? "auto-loading twin readings as they arrive"
+                    : "auto-loading live readings as they arrive")
+          : "off -- click to auto-load new readings here";
+      }
+      function setFollow(v) {
+        follow = v; refresh();
+        if (v) catchUp();      // show the most recent reading on opening / enabling
+      }
+
+      // run the model card (model-vs-physics + XAI) on the stored recording, so a
+      // live reading shows the model WITHOUT re-uploading the file.
+      function loadModelCard(id) {
+        if (id == null || !api.explainStored) {
+          showModelUnavailable("model explanation needs a stored recording"); return;
+        }
+        showModelPending();
+        api.explainStored(id).then(function (res) {
+          if (res && res.available && res.explain) {
+            LAST_EXPLAIN = res.explain; renderModel(res.explain);
+          } else {
+            showModelUnavailable((res && res.detail) || "model explanation unavailable");
+          }
+        }).catch(function (err) {
+          showModelUnavailable(err && err.message ? err.message : String(err));
+        });
+      }
+
+      function renderReport(report) {
+        LIVE = adapt.report(report);
+        renderActive(); renderFusion(LIVE); renderDspCard(LIVE); renderSeverity(LIVE);
+        var v = LIVE && LIVE.verdict ? LIVE.verdict : "diagnosis";
+        status("live // " + ((LIVE.meta && LIVE.meta.file) || "") + " // " + v, null);
+        revealChat();
+        loadModelCard(report && report.diagnosis_id);
+      }
+
+      // catch-up: a page only renders while it is open, so on arrival pull the most
+      // recent stored reading and show it (then new ones stream in over /ws).
+      function catchUp() {
+        if (caughtUp || !api.latest || !api.report) return;
+        caughtUp = true;
+        api.latest().then(function (sum) {
+          var id = sum && (sum.id != null ? sum.id
+                   : (sum.diagnosis_id != null ? sum.diagnosis_id : null));
+          if (id == null) return null;
+          return api.report(id).then(function (res) {
+            if (res && res.available && res.report) {
+              var rep = res.report; rep.diagnosis_id = id;   // stored blob omits it
+              lastId = id; renderReport(rep);
+            }
+          });
+        }).catch(function () { caughtUp = false; });
+      }
+
+      if (toggle) on(toggle, "click", function () { setFollow(!follow); });
+
+      if (api && api.getSource) api.getSource().then(function (r) {
+        activeSource = r.active;
+        if (activeSource === "twin") setFollow(true); else refresh();
+      }).catch(function () {});
+
+      live.start();
+      live.subscribe(function (st) {
+        if (st.source) activeSource = st.source;
+        if (st.twin) {
+          twinRunning = !!st.twin.running;
+          if (twinRunning && !follow) setFollow(true);
+        }
+        refresh();
+        var rep = st.latest;
+        var id = rep && rep.diagnosis_id != null ? rep.diagnosis_id : null;
+        if (follow && rep && id != null && id !== lastId) { lastId = id; renderReport(rep); }
+      });
+    }
+
     /* ---- init ------------------------------------------------------------ */
     cacheBodies();
     showPlaceholders();
     wireLive();
+    wireFollowLive();
     wireChat();
 
     // best-effort: fetch bench once so the live iso gauge has zone boundaries.

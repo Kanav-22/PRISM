@@ -229,6 +229,11 @@
     }).join("");
     host.innerHTML = '<span class="source-switch__label mono">SOURCE</span>' +
       '<div class="source-switch__seg" role="group" aria-label="Input source">' + btns + '</div>';
+    updateSimBadge();
+  }
+
+  function updateSimBadge() {
+    var b = $("dash-simbadge"); if (b) b.hidden = srcSel.active !== "twin";
   }
 
   function switchSource(name) {

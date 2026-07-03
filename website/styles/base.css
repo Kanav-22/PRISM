@@ -275,3 +275,12 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 700; line-height
 main:focus { outline: none; }
 [hidden] { display: none !important; }
 .grab { cursor: grab; } .grabbing { cursor: grabbing; }
+
+/* SIMULATED badge -- marks digital-twin (synthetic) data wherever it appears
+   (twin / dashboard / workbench / history). Self-contained so it renders on every
+   page regardless of which page stylesheet defines the generic .badge. Amber =
+   system/synthetic, distinct from the green/severity data palette. */
+.sim-badge { display: inline-block; font-family: var(--font-mono); font-size: var(--fs-2xs);
+  letter-spacing: 0.1em; text-transform: uppercase; padding: 0.25em 0.7em; border-radius: var(--r-xs);
+  background: var(--signal-soft, rgba(255,180,84,.16)); color: var(--signal, #ffb454);
+  border: 1px solid var(--signal, #ffb454); }
