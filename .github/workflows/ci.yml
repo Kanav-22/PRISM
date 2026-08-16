@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      # CPU-only torch keeps the install to a few hundred MB instead of pulling the
+      # full CUDA stack, which CI has no use for.
+      - name: Install dependencies
+        run: |
+          pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
+          pip install pytest
+
+      # The suite defaults to the local SQLite backend; setting it explicitly means a
+      # stray postgres value in the environment can never point CI at a real database.
+      - name: Run tests
+        env:
+          PRISM_STORAGE_BACKEND: sqlite
+        run: pytest -q

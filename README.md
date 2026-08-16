@@ -18,6 +18,8 @@ expert** built on spectral kurtosis and cepstral analysis. A condition-aware gat
 the three into one verdict — and when they disagree, **the disagreement is surfaced, never
 hidden**.
 
+[![CI](https://github.com/Kanav-22/PRISM/actions/workflows/ci.yml/badge.svg)](https://github.com/Kanav-22/PRISM/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.12-3776ab?logo=python&logoColor=white)](requirements.txt)
 [![PyTorch](https://img.shields.io/badge/PyTorch-transformer-ee4c2c?logo=pytorch&logoColor=white)](model/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-API%20%2B%20site-009688?logo=fastapi&logoColor=white)](api/main.py)
@@ -431,3 +433,9 @@ These are enforced, not aspirational — see [`CLAUDE.md`](CLAUDE.md):
 | `main` | Current product — twin engine, benchmarks suite, fusion, XAI corrections, UI |
 | `vibecoder/performance` | A 47-step frontend performance audit; ~37 steps concluded "n/a" for a zero-build site, the rest (gzip transit, deferred scripts, non-blocking fonts, route prefetch) predate the current UI and are preserved for reference rather than merged |
 | `hf-deploy` | Hugging Face Spaces deployment configuration |
+
+---
+
+## License
+
+[MIT](LICENSE)
